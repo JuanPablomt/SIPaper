@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: papersi-poc
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: ADMIN_USERNAME
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: NOTIFY_ENABLED
+        sync: false
+      - key: NOTIFY_FROM
+        sync: false
+      - key: NOTIFY_TO
+        sync: false
+      - key: APP_BASE_URL
+        sync: false
