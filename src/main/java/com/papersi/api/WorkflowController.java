@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -20,6 +21,11 @@ public class WorkflowController {
 	public WorkflowController(WorkflowLoader workflowLoader, WorkflowEngine workflowEngine) {
 		this.workflowLoader = workflowLoader;
 		this.workflowEngine = workflowEngine;
+	}
+
+	@GetMapping
+	public List<WorkflowDefinition> listAll() {
+		return workflowLoader.listAll();
 	}
 
 	@GetMapping("/{workflowId}")
