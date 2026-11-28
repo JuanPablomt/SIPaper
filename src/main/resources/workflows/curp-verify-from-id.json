@@ -1,0 +1,20 @@
+{
+  "workflowId": "curp-verify-from-id",
+  "version": 1,
+  "steps": [
+    { "id": "intake", "type": "input", "fields": ["fullName"], "next": "extract-id" },
+    { "id": "extract-id", "type": "extract", "docType": "id-card",
+      "extractFields": [
+        { "name": "curp", "type": "string", "required": true },
+        { "name": "idNumber", "type": "string", "required": false },
+        { "name": "expiryDate", "type": "date", "required": false }
+      ],
+      "next": "lookup-curp" },
+    { "id": "lookup-curp", "type": "source", "source": "curp-mock",
+      "query": { "curp": "{{curp}}" },
+      "returns": ["curp", "birthDate", "gender", "stateOfBirth"],
+      "next": "fill-form" },
+    { "id": "fill-form", "type": "fill", "form": "person-form" }
+  ],
+  "maxIterations": 1
+}

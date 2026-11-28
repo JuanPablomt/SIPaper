@@ -45,9 +45,14 @@ public class MockCurpSourceConnector implements SourceConnector {
 
 	@Override
 	public Map<String, Object> query(Map<String, Object> query) throws SourceDataException {
+		String curp = (String) query.get("curp");
+		if (curp != null && !curp.isBlank()) {
+			return queryByCurp(curp);
+		}
+
 		String fullName = (String) query.get("fullName");
 		if (fullName == null || fullName.isBlank()) {
-			throw new SourceDataException("FIELD_NOT_FOUND", "No fullName supplied to curp-mock lookup");
+			throw new SourceDataException("FIELD_NOT_FOUND", "No fullName or curp supplied to curp-mock lookup");
 		}
 		String birthDate = (String) query.get("birthDate");
 		if (birthDate != null && birthDate.isBlank()) {
@@ -81,6 +86,15 @@ public class MockCurpSourceConnector implements SourceConnector {
 		}
 
 		return matches.get(0);
+	}
+
+	private Map<String, Object> queryByCurp(String curp) throws SourceDataException {
+		String normalizedCurp = curp.trim().toUpperCase();
+		return records.stream()
+				.filter(r -> normalizedCurp.equals(String.valueOf(r.get("curp")).toUpperCase()))
+				.findFirst()
+				.orElseThrow(() -> new SourceDataException("FIELD_NOT_FOUND",
+						"No CURP record found for '" + curp + "'"));
 	}
 
 	private static String normalize(String s) {
