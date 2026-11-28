@@ -1,0 +1,45 @@
+# Planning / scratch docs — never committed
+*.md
+!README.md
+docs/
+notes/
+scratch/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Env / secrets
+.env
+.env.*
+*.local
+
+# Java / Spring Boot
+target/
+*.class
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+.gradle/
+build/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+
+# Node / frontend tooling
+node_modules/
+dist/
+
+# Docker
+*.pid
+
+# Uploads / local data
+uploads/
+data/
+*.log
