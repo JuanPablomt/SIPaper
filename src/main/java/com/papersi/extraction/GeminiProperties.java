@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 public class GeminiProperties {
 
 	private String apiKey = "";
-	private String model = "gemini-2.5-flash";
+	private String model = "gemini-flash-lite-latest";
 	private String baseUrl = "https://generativelanguage.googleapis.com/v1beta";
 
 	public String getApiKey() {

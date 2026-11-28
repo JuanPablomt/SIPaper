@@ -7,7 +7,7 @@ server:
 
 gemini:
   api-key: ${GEMINI_API_KEY:}
-  model: ${GEMINI_MODEL:gemini-2.5-flash}
+  model: ${GEMINI_MODEL:gemini-flash-lite-latest}
   base-url: ${GEMINI_BASE_URL:https://generativelanguage.googleapis.com/v1beta}
 
 app:
