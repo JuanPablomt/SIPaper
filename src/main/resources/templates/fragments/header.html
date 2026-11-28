@@ -1,8 +1,13 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <body>
 <header th:fragment="header">
 	<a th:href="@{/}">PaperSI</a>
+	<span sec:authorize="isAuthenticated()" class="muted" sec:authentication="name">username</span>
+	<form sec:authorize="isAuthenticated()" method="post" th:action="@{/logout}" style="display:inline">
+		<button type="submit">Log out</button>
+	</form>
+	<a sec:authorize="isAnonymous()" th:href="@{/login}">Log in</a>
 	<button type="button" class="theme-toggle" onclick="toggleTheme()">☾ / ☼</button>
 </header>
 </body>

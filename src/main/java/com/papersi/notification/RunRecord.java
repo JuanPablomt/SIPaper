@@ -22,9 +22,10 @@ public class RunRecord {
 
 	public enum Status { IN_PROGRESS, COMPLETED, FAILED, AWAITING_APPROVAL }
 
-	private final String id = UUID.randomUUID().toString();
+	private final String id;
 	private final String workflowId;
-	private final Instant startedAt = Instant.now();
+	private final String owner;
+	private final Instant startedAt;
 	private volatile Status status;
 	private volatile Map<String, Object> result;
 	private volatile String errorMessage;
@@ -34,15 +35,34 @@ public class RunRecord {
 	private volatile String approvalStepId;
 	private volatile String resumeFromStepId;
 
-	private RunRecord(String workflowId, Status status, Map<String, Object> result, String errorMessage) {
+	private RunRecord(String workflowId, String owner, Status status, Map<String, Object> result, String errorMessage) {
+		this.id = UUID.randomUUID().toString();
 		this.workflowId = workflowId;
+		this.owner = owner;
+		this.startedAt = Instant.now();
 		this.status = status;
 		this.result = result;
 		this.errorMessage = errorMessage;
 	}
 
-	public static RunRecord completed(String workflowId, Map<String, Object> result) {
-		return new RunRecord(workflowId, Status.COMPLETED, result, null);
+	/** Reconstructs a record read back from {@code RunRepository} — see {@link RunStore}. */
+	RunRecord(String id, String workflowId, String owner, Instant startedAt, Status status, Map<String, Object> result,
+			String errorMessage, boolean approved, RunState pausedState, String approvalStepId, String resumeFromStepId) {
+		this.id = id;
+		this.workflowId = workflowId;
+		this.owner = owner;
+		this.startedAt = startedAt;
+		this.status = status;
+		this.result = result;
+		this.errorMessage = errorMessage;
+		this.approved = approved;
+		this.pausedState = pausedState;
+		this.approvalStepId = approvalStepId;
+		this.resumeFromStepId = resumeFromStepId;
+	}
+
+	public static RunRecord completed(String workflowId, String owner, Map<String, Object> result) {
+		return new RunRecord(workflowId, owner, Status.COMPLETED, result, null);
 	}
 
 	/**
@@ -52,17 +72,17 @@ public class RunRecord {
 	 * of only appearing once it's already done. {@link #complete}/{@link #fail}
 	 * transition this same record in place once the run finishes.
 	 */
-	public static RunRecord starting(String workflowId) {
-		return new RunRecord(workflowId, Status.IN_PROGRESS, null, null);
+	public static RunRecord starting(String workflowId, String owner) {
+		return new RunRecord(workflowId, owner, Status.IN_PROGRESS, null, null);
 	}
 
-	public static RunRecord failed(String workflowId, String errorMessage) {
-		return new RunRecord(workflowId, Status.FAILED, null, errorMessage);
+	public static RunRecord failed(String workflowId, String owner, String errorMessage) {
+		return new RunRecord(workflowId, owner, Status.FAILED, null, errorMessage);
 	}
 
-	public static RunRecord awaitingApproval(String workflowId, RunState pausedState, String approvalStepId,
+	public static RunRecord awaitingApproval(String workflowId, String owner, RunState pausedState, String approvalStepId,
 			String resumeFromStepId) {
-		RunRecord record = new RunRecord(workflowId, Status.AWAITING_APPROVAL, null, null);
+		RunRecord record = new RunRecord(workflowId, owner, Status.AWAITING_APPROVAL, null, null);
 		record.pausedState = pausedState;
 		record.approvalStepId = approvalStepId;
 		record.resumeFromStepId = resumeFromStepId;
@@ -75,6 +95,10 @@ public class RunRecord {
 
 	public String getWorkflowId() {
 		return workflowId;
+	}
+
+	public String getOwner() {
+		return owner;
 	}
 
 	public Instant getStartedAt() {

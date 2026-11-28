@@ -1,6 +1,7 @@
 package com.papersi.web;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.papersi.security.CurrentUser;
 import com.papersi.notification.NotificationService;
 import com.papersi.notification.RunRecord;
 import com.papersi.notification.RunStore;
@@ -101,7 +102,7 @@ public class WorkflowViewController {
 		// several uploads can take a few seconds) so another request to the run
 		// history page during that window sees it, instead of the run only
 		// appearing once it's already finished.
-		RunRecord record = RunRecord.starting(workflowId);
+		RunRecord record = RunRecord.starting(workflowId, CurrentUser.requireUsername());
 		runStore.save(record);
 		model.addAttribute("runId", record.getId());
 

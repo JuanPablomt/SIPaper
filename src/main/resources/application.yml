@@ -5,6 +5,14 @@ spring:
     multipart:
       max-file-size: 15MB
       max-request-size: 30MB
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/papersi}
+    username: ${SPRING_DATASOURCE_USERNAME:papersi}
+    password: ${SPRING_DATASOURCE_PASSWORD:papersi}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: ${JPA_DDL_AUTO:update}
 
 server:
   port: 8080

@@ -5,20 +5,19 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
-import org.springframework.security.config.http.SessionCreationPolicy;
-import org.springframework.security.core.userdetails.User;
-import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
- * Single-admin-user HTTP Basic auth, deliberately minimal for a publicly
- * hosted POC: one account, no registration endpoint, no session state to
- * attack. Put this app behind HTTPS (a reverse proxy) — Basic auth sends the
- * password on every request and is only safe over TLS.
+ * Per-account auth backed by Postgres ({@link AppUser}/{@link AppUserDetailsService}),
+ * so saved workflows and run history can be scoped per user (see
+ * {@code CurrentUser}) instead of this POC's old single shared admin login.
+ * The web UI gets a session-backed login form; the JSON API
+ * ({@code /api/**}) still accepts plain HTTP Basic on top of the same
+ * accounts, so an existing scripted/curl client needs no change. Put this
+ * app behind HTTPS (a reverse proxy) — Basic auth sends the password on
+ * every request and is only safe over TLS.
  */
 @Configuration
 @EnableWebSecurity
@@ -30,22 +29,23 @@ public class SecurityConfig {
 	}
 
 	@Bean
-	public UserDetailsService userDetailsService(AdminUserProperties adminUserProperties, PasswordEncoder encoder) {
-		UserDetails admin = User.withUsername(adminUserProperties.getUsername())
-				.password(encoder.encode(adminUserProperties.getPassword()))
-				.roles("ADMIN")
-				.build();
-		return new InMemoryUserDetailsManager(admin);
-	}
-
-	@Bean
 	public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
 		http
-				// Stateless JSON API behind Basic auth, no cookies: CSRF protection
-				// (which defends session-cookie-based auth) does not apply here.
+				// No CSRF tokens exist yet in the plain HTML forms (login, register,
+				// workflow builder, run form) — disabling CSRF protection matches that
+				// instead of silently 403ing every one of them.
 				.csrf(csrf -> csrf.disable())
-				.sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-				.authorizeHttpRequests(auth -> auth.anyRequest().authenticated())
+				.authorizeHttpRequests(auth -> auth
+						.requestMatchers("/login", "/register", "/css/**", "/js/**").permitAll()
+						.anyRequest().authenticated())
+				.formLogin(form -> form
+						.loginPage("/login")
+						.defaultSuccessUrl("/", false)
+						.permitAll())
+				.logout(logout -> logout
+						.logoutUrl("/logout")
+						.logoutSuccessUrl("/login?logout")
+						.permitAll())
 				.httpBasic(Customizer.withDefaults());
 		return http.build();
 	}

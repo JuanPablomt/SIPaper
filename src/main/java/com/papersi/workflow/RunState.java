@@ -36,6 +36,11 @@ public class RunState {
 		this.context = new LinkedHashMap<>(input);
 	}
 
+	/** For Jackson, reconstructing a paused run's state from {@code RunStore}'s persisted JSON. */
+	RunState() {
+		this.context = new LinkedHashMap<>();
+	}
+
 	void putField(String field, Object value, String source) {
 		context.put(field, value);
 		sources.put(field, source);

@@ -3,6 +3,7 @@ package com.papersi.web;
 import com.papersi.notification.NotificationService;
 import com.papersi.notification.RunRecord;
 import com.papersi.notification.RunStore;
+import com.papersi.security.CurrentUser;
 import com.papersi.workflow.AwaitingApprovalException;
 import com.papersi.workflow.WorkflowEngine;
 import com.papersi.workflow.WorkflowLoader;
@@ -48,7 +49,7 @@ public class RunViewController {
 	@GetMapping("/workflows/{workflowId}/runs")
 	public String listForWorkflow(@PathVariable String workflowId, Model model) {
 		model.addAttribute("workflowId", workflowId);
-		model.addAttribute("runs", runStore.listByWorkflow(workflowId));
+		model.addAttribute("runs", runStore.listByWorkflow(workflowId, CurrentUser.requireUsername()));
 		return "run-list";
 	}
 
@@ -90,7 +91,7 @@ public class RunViewController {
 	}
 
 	private RunRecord findOrNotFound(String runId) {
-		RunRecord record = runStore.find(runId);
+		RunRecord record = runStore.find(runId, CurrentUser.requireUsername());
 		if (record == null) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No run found with id " + runId);
 		}

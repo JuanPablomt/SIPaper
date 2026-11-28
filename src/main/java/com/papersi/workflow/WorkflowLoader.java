@@ -1,6 +1,7 @@
 package com.papersi.workflow;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.papersi.security.CurrentUser;
 import com.papersi.workflow.model.WorkflowDefinition;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
@@ -32,9 +33,12 @@ public class WorkflowLoader {
 	}
 
 	public WorkflowDefinition load(String workflowId) {
-		WorkflowDefinition custom = customWorkflowStore.find(workflowId);
-		if (custom != null) {
-			return custom;
+		String owner = CurrentUser.usernameOrNull();
+		if (owner != null) {
+			WorkflowDefinition custom = customWorkflowStore.find(workflowId, owner);
+			if (custom != null) {
+				return custom;
+			}
 		}
 
 		String path = "workflows/" + workflowId + ".json";
@@ -50,23 +54,27 @@ public class WorkflowLoader {
 	}
 
 	/**
-	 * Lists every workflow on the classpath plus every one created at
-	 * runtime (POC stand-in for a DB query over published {@code
-	 * workflow_version} rows). A classpath workflow whose id was also saved
-	 * through the builder is shadowed by the saved one.
+	 * Lists every workflow on the classpath (shared by every account) plus
+	 * every one the current account created at runtime. A classpath workflow
+	 * whose id was also saved by the current account through the builder is
+	 * shadowed by that account's saved one; other accounts still see the
+	 * classpath version.
 	 */
 	public List<WorkflowDefinition> listAll() {
+		String owner = CurrentUser.usernameOrNull();
 		try {
 			Resource[] resources = new PathMatchingResourcePatternResolver()
 					.getResources("classpath*:workflows/*.json");
 			List<WorkflowDefinition> workflows = new ArrayList<>();
 			for (Resource resource : resources) {
 				WorkflowDefinition definition = objectMapper.readValue(resource.getInputStream(), WorkflowDefinition.class);
-				if (customWorkflowStore.find(definition.getWorkflowId()) == null) {
+				if (owner == null || customWorkflowStore.find(definition.getWorkflowId(), owner) == null) {
 					workflows.add(definition);
 				}
 			}
-			workflows.addAll(customWorkflowStore.listAll());
+			if (owner != null) {
+				workflows.addAll(customWorkflowStore.listAll(owner));
+			}
 			workflows.sort(Comparator.comparing(WorkflowDefinition::getWorkflowId));
 			return workflows;
 		} catch (IOException e) {
@@ -74,8 +82,8 @@ public class WorkflowLoader {
 		}
 	}
 
-	/** Registers a workflow built through the UI (see {@link CustomWorkflowStore}). */
+	/** Registers a workflow built through the UI, owned by the current account (see {@link CustomWorkflowStore}). */
 	public void register(WorkflowDefinition definition) {
-		customWorkflowStore.save(definition);
+		customWorkflowStore.save(definition, CurrentUser.requireUsername());
 	}
 }

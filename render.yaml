@@ -21,3 +21,23 @@ services:
         sync: false
       - key: APP_BASE_URL
         sync: false
+      # Render's `connectionString` is a postgres://... URI; Spring needs
+      # jdbc:postgresql://... — if this doesn't boot, set
+      # SPRING_DATASOURCE_URL by hand in the Render dashboard instead,
+      # built from this database's host/port/database (`jdbc:postgresql://<host>:<port>/<database>`).
+      - key: SPRING_DATASOURCE_URL
+        fromDatabase:
+          name: papersi-db
+          property: connectionString
+      - key: SPRING_DATASOURCE_USERNAME
+        fromDatabase:
+          name: papersi-db
+          property: user
+      - key: SPRING_DATASOURCE_PASSWORD
+        fromDatabase:
+          name: papersi-db
+          property: password
+
+databases:
+  - name: papersi-db
+    plan: free
