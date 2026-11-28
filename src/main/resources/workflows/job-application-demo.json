@@ -1,0 +1,19 @@
+{
+  "workflowId": "job-application-demo",
+  "version": 1,
+  "steps": [
+    { "id": "intake", "type": "input", "fields": ["fullName", "desiredPosition", "employerName"], "next": "lookup-curp" },
+    { "id": "lookup-curp", "type": "source", "source": "curp-mock",
+      "query": { "fullName": "{{fullName}}", "birthDate": "{{birthDate}}" },
+      "returns": ["curp", "birthDate", "gender", "stateOfBirth"],
+      "next": "extract-id" },
+    { "id": "extract-id", "type": "extract", "docType": "id-card",
+      "extractFields": [
+        { "name": "idNumber", "type": "string", "required": false },
+        { "name": "expiryDate", "type": "date", "required": false }
+      ],
+      "next": "fill-form" },
+    { "id": "fill-form", "type": "fill", "form": "job-application-form" }
+  ],
+  "maxIterations": 1
+}

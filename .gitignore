@@ -21,9 +21,6 @@ Thumbs.db
 target/
 *.class
 *.jar
-!gradle/wrapper/gradle-wrapper.jar
-.gradle/
-build/
 
 # Python
 __pycache__/

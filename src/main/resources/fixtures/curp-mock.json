@@ -1,0 +1,30 @@
+[
+  {
+    "fullName": "Juan Pablo Martinez Torres",
+    "curp": "MATJ900101HDFRRN05",
+    "birthDate": "1990-01-01",
+    "gender": "H",
+    "stateOfBirth": "Ciudad de Mexico"
+  },
+  {
+    "fullName": "Maria Fernanda Lopez Hernandez",
+    "curp": "LOHM850315MDFPRR02",
+    "birthDate": "1985-03-15",
+    "gender": "M",
+    "stateOfBirth": "Jalisco"
+  },
+  {
+    "fullName": "Jose Luis Ramirez Gomez",
+    "curp": "RAGJ780712HDFMML08",
+    "birthDate": "1978-07-12",
+    "gender": "H",
+    "stateOfBirth": "Puebla"
+  },
+  {
+    "fullName": "Jose Luis Ramirez Gomez",
+    "curp": "RAGJ950920HVZMML01",
+    "birthDate": "1995-09-20",
+    "gender": "H",
+    "stateOfBirth": "Veracruz"
+  }
+]
