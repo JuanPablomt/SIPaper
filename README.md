@@ -1,6 +1,6 @@
 # PaperSI
 
-Proof-of-concept system for automated **expediente** (case file) processing: staff submit a name plus supporting documents, the system gathers and organizes the relevant data using a document-reading AI (Gemini API), and a human reviewer approves the final result.
+Proof-of-concept system for automated **expediente** (case file) processing: staff submit a name plus supporting documents, the system gathers and organizes the relevant data using a document-reading SI (Gemini API), and a human reviewer approves the final result.
 
 ## Core idea
 
@@ -9,6 +9,11 @@ Proof-of-concept system for automated **expediente** (case file) processing: sta
 - **Sources** are pluggable connectors (mock APIs, real APIs, document uploads).
 - The SI (Gemini API) extracts structured data from documents and drafts forms; a human always reviews and approves before anything is finalized.
 - Failures are classified, retried when transient, and recoverable: a run can be fixed and retried without losing completed work.
+
+## Challenge requirements (Equity Link)
+
+- **Problem to solve**: given a name and an expediente (case file), produce the document already filled in, with the source of each datum shown, and alerts for whatever is missing or doesn't add up — ready for a person to review and sign. It does not have to be legally binding.
+- **Deployment rule**: no static HTML, Canva landing pages, Claude Artifacts, or localhost-only demos are acceptable deliverables. The result must run live, at a URL anyone can open. If a real constraint makes that impossible, that has to be raised with the organizers beforehand, not substituted silently.
 
 ## Status
 

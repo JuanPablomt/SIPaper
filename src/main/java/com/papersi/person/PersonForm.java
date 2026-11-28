@@ -1,9 +1,20 @@
 package com.papersi.person;
 
+import com.papersi.workflow.model.Alert;
+
+import java.util.List;
+import java.util.Map;
+
 /**
  * Basic filled person form (fill step output). A simplified stand-in for the
  * "form-R1" template referenced in the spec, holding only the fields this
  * POC workflow collects.
+ *
+ * <p>{@code sources} records, per field name, where that value came from
+ * (manual input, a source lookup, an uploaded document) — the per-field
+ * provenance the challenge brief asks for. {@code alerts} carries whatever
+ * missing fields, source conflicts, or document problems the run turned up,
+ * without having aborted the run.
  */
 public class PersonForm {
 
@@ -17,6 +28,8 @@ public class PersonForm {
 	private String address;
 	private String curpLookupStatus;
 	private String curpLookupMessage;
+	private Map<String, String> sources;
+	private List<Alert> alerts;
 
 	public String getFullName() {
 		return fullName;
@@ -96,5 +109,21 @@ public class PersonForm {
 
 	public void setCurpLookupMessage(String curpLookupMessage) {
 		this.curpLookupMessage = curpLookupMessage;
+	}
+
+	public Map<String, String> getSources() {
+		return sources;
+	}
+
+	public void setSources(Map<String, String> sources) {
+		this.sources = sources;
+	}
+
+	public List<Alert> getAlerts() {
+		return alerts;
+	}
+
+	public void setAlerts(List<Alert> alerts) {
+		this.alerts = alerts;
 	}
 }

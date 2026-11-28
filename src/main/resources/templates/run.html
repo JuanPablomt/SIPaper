@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Run ' + ${run.id})}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+<main>
+	<p><a th:href="@{/workflows/{id}(id=${run.workflowId})}" th:text="'&larr; ' + ${run.workflowId}">&larr; workflow</a></p>
+	<h1 th:text="'Run ' + ${run.id}">run id</h1>
+	<p class="muted" th:text="${run.startedAt}">started at</p>
+
+	<div class="card" th:if="${run.status.name() == 'IN_PROGRESS'}">
+		<h2>Running…</h2>
+		<p class="muted">This run is still in progress — refresh to check again.</p>
+	</div>
+
+	<div class="card" th:if="${run.status.name() == 'FAILED'}">
+		<h2>Run failed</h2>
+		<div class="alert alert-error" th:text="${run.errorMessage}">error</div>
+	</div>
+
+	<div class="card" th:if="${run.status.name() == 'AWAITING_APPROVAL'}">
+		<h2>Awaiting approval</h2>
+		<p class="muted" th:text="'Paused at approval step: ' + ${run.approvalStepId}">step</p>
+		<form method="post" th:action="@{/runs/{id}/approve(id=${run.id})}">
+			<p><button type="submit">Approve and continue</button></p>
+		</form>
+	</div>
+
+	<div class="card" th:if="${run.status.name() == 'COMPLETED'}">
+		<h2>Result</h2>
+
+		<div class="alert alert-ok" th:if="${run.approved}">Approved — ready to finalize.</div>
+		<form th:unless="${run.approved}" method="post" th:action="@{/runs/{id}/approve(id=${run.id})}">
+			<p><button type="submit">Approve this run</button></p>
+		</form>
+
+		<div th:each="a : ${run.result.alerts}"
+			th:class="${a.severity == 'error'} ? 'alert alert-error' : 'alert alert-warning'">
+			<strong th:text="${a.field}">field</strong>: <span th:text="${a.message}">message</span>
+		</div>
+
+		<table>
+			<tr><th>Field</th><th>Value</th><th>Source</th></tr>
+			<tr th:each="entry : ${run.result}" th:if="${entry.key != 'alerts' and entry.key != 'sources'}">
+				<td class="key" th:text="${entry.key}">field</td>
+				<td th:text="${entry.value}">value</td>
+				<td class="muted" th:text="${run.result.sources != null ? run.result.sources.get(entry.key) : ''}">source</td>
+			</tr>
+		</table>
+	</div>
+</main>
+</body>
+</html>

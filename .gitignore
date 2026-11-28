@@ -40,3 +40,6 @@ dist/
 uploads/
 data/
 *.log
+
+# Local demo documents — never committed
+demo-documents/

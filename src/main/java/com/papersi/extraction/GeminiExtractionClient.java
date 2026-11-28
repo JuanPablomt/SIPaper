@@ -29,6 +29,15 @@ import java.util.concurrent.ConcurrentHashMap;
 @Component
 public class GeminiExtractionClient {
 
+	/**
+	 * Reserved field name added to every extraction schema so the SI model
+	 * flags whether the uploaded image actually looks like the expected
+	 * docType, instead of silently guessing values from the wrong document.
+	 * {@link com.papersi.workflow.WorkflowEngine} turns a {@code false} here
+	 * into an alert.
+	 */
+	private static final String DOCUMENT_MATCH_FIELD = "_looksLikeExpectedDocument";
+
 	private final GeminiProperties properties;
 	private final RestClient restClient;
 	private final ObjectMapper objectMapper;
@@ -67,7 +76,12 @@ public class GeminiExtractionClient {
 
 		String prompt = "Extract the following fields from this " + docType
 				+ " document image. Return only values you can actually read; omit a field "
-				+ "entirely rather than guessing. Fields: " + describeFields(fields);
+				+ "entirely rather than guessing. Fields: " + describeFields(fields)
+				+ " Any field of type 'date' must be normalized to ISO 8601 (YYYY-MM-DD), regardless of "
+				+ "what format the document itself uses. "
+				+ "Also set '" + DOCUMENT_MATCH_FIELD + "' to true only if this image is a legible "
+				+ docType + "; set it to false if the image is blank, unreadable, cropped beyond use, "
+				+ "or is clearly a different kind of document.";
 
 		Map<String, Object> part1 = Map.of("text", prompt);
 		Map<String, Object> inlineData = Map.of(
@@ -121,17 +135,37 @@ public class GeminiExtractionClient {
 	private static String describeFields(List<WorkflowStep.ExtractField> fields) {
 		StringBuilder sb = new StringBuilder();
 		for (WorkflowStep.ExtractField f : fields) {
-			sb.append(f.getName()).append(" (").append(f.getType())
-					.append(f.isRequired() ? ", required" : ", optional").append("); ");
+			if ("list".equals(f.getType())) {
+				sb.append(f.getName()).append(" (a list of rows, each with ")
+						.append(describeFields(f.getItemFields() == null ? List.of() : f.getItemFields()))
+						.append(f.isRequired() ? ", at least one row required" : ", optional").append("); ");
+			} else {
+				sb.append(f.getName()).append(" (").append(f.getType())
+						.append(f.isRequired() ? ", required" : ", optional").append("); ");
+			}
 		}
 		return sb.toString();
 	}
 
 	private static Map<String, Object> buildSchema(List<WorkflowStep.ExtractField> fields) {
+		Map<String, Object> schema = new HashMap<>(buildObjectSchema(fields));
+		@SuppressWarnings("unchecked")
+		Map<String, Object> properties = new HashMap<>((Map<String, Object>) schema.get("properties"));
+		@SuppressWarnings("unchecked")
+		List<String> required = new java.util.ArrayList<>((List<String>) schema.get("required"));
+		properties.put(DOCUMENT_MATCH_FIELD, Map.of("type", "BOOLEAN"));
+		required.add(DOCUMENT_MATCH_FIELD);
+		schema.put("properties", properties);
+		schema.put("required", required);
+		return schema;
+	}
+
+	/** Builds a plain {@code {type: OBJECT, properties, required}} schema for one field list — no document-match flag, so it can nest inside a "list" field's "items". */
+	private static Map<String, Object> buildObjectSchema(List<WorkflowStep.ExtractField> fields) {
 		Map<String, Object> properties = new HashMap<>();
 		List<String> required = new java.util.ArrayList<>();
 		for (WorkflowStep.ExtractField f : fields) {
-			properties.put(f.getName(), Map.of("type", geminiType(f.getType())));
+			properties.put(f.getName(), buildPropertySchema(f));
 			if (f.isRequired()) {
 				required.add(f.getName());
 			}
@@ -139,10 +173,16 @@ public class GeminiExtractionClient {
 		Map<String, Object> schema = new HashMap<>();
 		schema.put("type", "OBJECT");
 		schema.put("properties", properties);
-		if (!required.isEmpty()) {
-			schema.put("required", required);
-		}
+		schema.put("required", required);
 		return schema;
+	}
+
+	private static Map<String, Object> buildPropertySchema(WorkflowStep.ExtractField f) {
+		if ("list".equals(f.getType())) {
+			List<WorkflowStep.ExtractField> itemFields = f.getItemFields() == null ? List.of() : f.getItemFields();
+			return Map.of("type", "ARRAY", "items", buildObjectSchema(itemFields));
+		}
+		return Map.of("type", geminiType(f.getType()));
 	}
 
 	private static String geminiType(String fieldType) {
@@ -159,7 +199,11 @@ public class GeminiExtractionClient {
 	private static String schemaVersion(List<WorkflowStep.ExtractField> fields) {
 		StringBuilder sb = new StringBuilder();
 		for (WorkflowStep.ExtractField f : fields) {
-			sb.append(f.getName()).append(':').append(f.getType()).append(':').append(f.isRequired()).append(',');
+			sb.append(f.getName()).append(':').append(f.getType()).append(':').append(f.isRequired());
+			if (f.getItemFields() != null) {
+				sb.append('[').append(schemaVersion(f.getItemFields())).append(']');
+			}
+			sb.append(',');
 		}
 		return sha256(sb.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8));
 	}

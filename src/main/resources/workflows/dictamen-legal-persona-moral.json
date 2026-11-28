@@ -1,0 +1,122 @@
+{
+  "workflowId": "dictamen-legal-persona-moral",
+  "version": 1,
+  "notifyEmail": "paotaco00@gmail.com",
+  "steps": [
+    { "id": "intake", "type": "input",
+      "fields": ["razonSocial", "rfc", "productoSolicitado", "caracter", "dictamenesRelacionados",
+        "domicilioOperativo", "domicilioFiscal"],
+      "optionalFields": ["notificationEmail"],
+      "next": "extract-acta-constitutiva" },
+
+    { "id": "extract-acta-constitutiva", "type": "extract", "docType": "acta-constitutiva",
+      "extractFields": [
+        { "name": "constitucionDenominacion", "type": "string", "required": true },
+        { "name": "constitucionNumeroInstrumento", "type": "string", "required": true },
+        { "name": "constitucionFechaInstrumento", "type": "date", "required": true },
+        { "name": "constitucionNotario", "type": "string", "required": false },
+        { "name": "constitucionNotaria", "type": "string", "required": false },
+        { "name": "constitucionRegistroPublico", "type": "string", "required": false },
+        { "name": "duracion", "type": "string", "required": false },
+        { "name": "domicilioSocial", "type": "string", "required": true },
+        { "name": "objetoSocialPrincipal", "type": "string", "required": true },
+        { "name": "objetoSocialRelevante", "type": "string", "required": false },
+        { "name": "fielPersonaMoral", "type": "string", "required": false },
+        { "name": "representanteLegal", "type": "string", "required": true },
+        { "name": "otorgarGarantiasRespuesta", "type": "string", "required": false },
+        { "name": "otorgarGarantiasEspecificaciones", "type": "string", "required": false },
+        { "name": "obligarseSolidariamenteRespuesta", "type": "string", "required": false },
+        { "name": "obligarseSolidariamenteEspecificaciones", "type": "string", "required": false },
+        { "name": "avalarRespuesta", "type": "string", "required": false },
+        { "name": "avalarEspecificaciones", "type": "string", "required": false }
+      ],
+      "next": "extract-administracion-apoderados" },
+
+    { "id": "extract-administracion-apoderados", "type": "extract", "docType": "acta-constitutiva",
+      "extractFields": [
+        { "name": "administracion", "type": "list", "required": false,
+          "itemFields": [
+            { "name": "nombre", "type": "string", "required": true },
+            { "name": "cargo", "type": "string", "required": false },
+            { "name": "facultades", "type": "string", "required": false },
+            { "name": "limitaciones", "type": "string", "required": false },
+            { "name": "instrumento", "type": "string", "required": false }
+          ] },
+        { "name": "apoderados", "type": "list", "required": false,
+          "itemFields": [
+            { "name": "nombre", "type": "string", "required": true },
+            { "name": "facultades", "type": "string", "required": false },
+            { "name": "limitaciones", "type": "string", "required": false },
+            { "name": "instrumento", "type": "string", "required": false }
+          ] }
+      ],
+      "next": "extract-capital-social" },
+
+    { "id": "extract-capital-social", "type": "extract", "docType": "acta-constitutiva",
+      "extractFields": [
+        { "name": "accionistas", "type": "list", "required": true,
+          "itemFields": [
+            { "name": "accionista", "type": "string", "required": true },
+            { "name": "accionesCapitalFijo", "type": "string", "required": false },
+            { "name": "valorCapitalFijo", "type": "string", "required": false },
+            { "name": "accionesCapitalVariable", "type": "string", "required": false },
+            { "name": "valorCapitalVariable", "type": "string", "required": false },
+            { "name": "valorPorAccionista", "type": "string", "required": false },
+            { "name": "porcentaje", "type": "string", "required": false }
+          ] }
+      ],
+      "next": "extract-reformas" },
+
+    { "id": "extract-reformas", "type": "extract", "docType": "reformas",
+      "extractFields": [
+        { "name": "reformas", "type": "list", "required": false,
+          "itemFields": [
+            { "name": "denominacion", "type": "string", "required": false },
+            { "name": "numeroInstrumento", "type": "string", "required": false },
+            { "name": "fechaInstrumento", "type": "string", "required": false },
+            { "name": "notario", "type": "string", "required": false },
+            { "name": "notaria", "type": "string", "required": false },
+            { "name": "registroPublico", "type": "string", "required": false },
+            { "name": "actoQueConsta", "type": "string", "required": false }
+          ] }
+      ],
+      "next": "extract-propietario-real" },
+
+    { "id": "extract-propietario-real", "type": "extract", "docType": "identificacion-propietario-real",
+      "extractFields": [
+        { "name": "curp", "type": "string", "required": true },
+        { "name": "propietarioRealFechaNacimiento", "type": "date", "required": true },
+        { "name": "propietarioRealRfc", "type": "string", "required": false },
+        { "name": "propietarioRealEntidadFederativa", "type": "string", "required": false },
+        { "name": "propietarioRealPais", "type": "string", "required": false },
+        { "name": "propietarioRealNacionalidad", "type": "string", "required": false },
+        { "name": "propietarioRealFiel", "type": "string", "required": false },
+        { "name": "propietarioRealOcupacion", "type": "string", "required": false },
+        { "name": "propietarioRealTelefono", "type": "string", "required": false },
+        { "name": "propietarioRealCorreo", "type": "string", "required": false },
+        { "name": "propietarioRealDomicilioCalle", "type": "string", "required": false },
+        { "name": "propietarioRealDomicilioNumExt", "type": "string", "required": false },
+        { "name": "propietarioRealDomicilioNumInt", "type": "string", "required": false },
+        { "name": "propietarioRealDomicilioColonia", "type": "string", "required": false },
+        { "name": "propietarioRealDomicilioCp", "type": "string", "required": false },
+        { "name": "propietarioRealDomicilioCiudad", "type": "string", "required": false },
+        { "name": "propietarioRealDomicilioEntidad", "type": "string", "required": false }
+      ],
+      "next": "lookup-curp-propietario-real" },
+
+    { "id": "lookup-curp-propietario-real", "type": "source", "source": "curp-mock",
+      "query": { "curp": "{{curp}}" },
+      "returns": ["curp", "birthDate", "gender", "stateOfBirth"],
+      "next": "render-dictamen" },
+
+    { "id": "render-dictamen", "type": "render", "next": "email-dictamen" },
+
+    { "id": "email-dictamen", "type": "email",
+      "to": "{{notificationEmail}}",
+      "subject": "PaperSI: dictamen legal para {{razonSocial}}",
+      "next": "fill-form" },
+
+    { "id": "fill-form", "type": "fill", "form": "dictamen-legal-persona-moral" }
+  ],
+  "maxIterations": 1
+}

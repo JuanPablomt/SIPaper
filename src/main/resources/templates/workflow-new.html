@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${editing} ? 'Edit workflow' : 'New workflow')}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+<main>
+	<p><a th:href="@{/}">&larr; All workflows</a></p>
+	<h1 th:text="${editing} ? 'Edit workflow' : 'New workflow'">New workflow</h1>
+	<p class="muted">Built in memory for this session — it will not survive an app restart.
+		Steps run in the order listed below. Drag a block to reorder; click a block to edit it.</p>
+
+	<div class="alert alert-error" th:if="${error}" th:text="${error}">error</div>
+
+	<div class="card" th:if="${!editing}">
+		<h2>Import from JSON</h2>
+		<p class="muted">Paste a workflow definition, or choose a <code>.json</code> file — it's loaded into the
+			editor below for review, not saved until you click "Create workflow".</p>
+		<form method="post" th:action="@{/workflows/import}" id="import-form">
+			<p><input type="file" id="import-file" accept="application/json,.json"/></p>
+			<textarea name="workflowJson" id="import-textarea" rows="6"
+				placeholder='{"workflowId": "my-workflow", "steps": [...]}'></textarea>
+			<p><button type="submit">Load JSON</button></p>
+		</form>
+	</div>
+
+	<form method="post"
+		th:action="${editing} ? @{/workflows/{id}(id=${workflow.workflowId})} : @{/workflows}"
+		id="workflow-form">
+		<div class="card">
+			<label>Workflow id<br/>
+				<input type="text" name="workflowId" placeholder="my-new-workflow" required
+					th:value="${workflow != null ? workflow.workflowId : ''}"
+					th:readonly="${editing}"/>
+			</label>
+			<br/><br/>
+			<label>Version<br/>
+				<input type="number" name="version" min="1" th:value="${workflow != null ? workflow.version : 1}"/>
+			</label>
+			<br/><br/>
+			<label>Max iterations<br/>
+				<input type="number" name="maxIterations" min="1"
+					th:value="${workflow != null ? workflow.maxIterations : 1}"/>
+			</label>
+			<br/><br/>
+			<label>Notify email (optional)<br/>
+				<input type="email" name="notifyEmail" placeholder="reviewer@example.com"
+					th:value="${workflow != null ? workflow.notifyEmail : ''}"/>
+			</label>
+			<p class="muted">Where run-finished/run-failed emails for this workflow go. Leave blank to use the
+				global default recipient.</p>
+		</div>
+
+		<div class="card">
+			<h2>Steps</h2>
+			<div id="blocks-container" class="step-blocks">
+				<div class="step-block" th:each="row : ${stepRows}" draggable="true" th:attr="data-index=${row.index}">
+					<span class="step-block-order">&#8942;&#8942;</span>
+					<span class="step-block-label">
+						<strong th:text="${row.id != '' ? row.id : '(unnamed step)'}">step-id</strong>
+						<span class="step-block-type" th:text="${row.type}">type</span>
+					</span>
+					<button type="button" class="block-remove" title="Remove step">&times;</button>
+				</div>
+			</div>
+			<p><button type="button" id="add-step">+ Add step</button></p>
+			<p class="muted" id="no-selection-hint">Click a block above to edit it.</p>
+
+			<div id="steps-container">
+				<fieldset class="step-row" th:each="row : ${stepRows}" th:attr="data-index=${row.index}" style="display:none">
+					<legend>
+						Step <span class="step-legend-position" th:text="${row.index} + 1">1</span>
+						<button type="button" class="close-edit">Done</button>
+					</legend>
+					<label>Step id<br/>
+						<input type="text" th:name="'step_' + ${row.index} + '_id'" placeholder="step-id" required
+							th:value="${row.id}"/>
+					</label>
+					<br/><br/>
+					<label>Type<br/>
+						<select th:name="'step_' + ${row.index} + '_type'" class="step-type">
+							<option value="input" th:selected="${row.type == 'input'}">input</option>
+							<option value="source" th:selected="${row.type == 'source'}">source</option>
+							<option value="extract" th:selected="${row.type == 'extract'}">extract</option>
+							<option value="fill" th:selected="${row.type == 'fill'}">fill</option>
+							<option value="approval" th:selected="${row.type == 'approval'}">approval</option>
+							<option value="render" th:selected="${row.type == 'render'}">render</option>
+							<option value="email" th:selected="${row.type == 'email'}">email</option>
+						</select>
+					</label>
+
+					<div class="step-fields type-input">
+						<br/>
+						<label>Required fields (comma-separated)<br/>
+							<input type="text" th:name="'step_' + ${row.index} + '_fields'" placeholder="fullName"
+								th:value="${row.fieldsCsv}"/>
+						</label>
+						<br/><br/>
+						<label>Optional fields (comma-separated)<br/>
+							<input type="text" th:name="'step_' + ${row.index} + '_optionalFields'" placeholder="birthDate"
+								th:value="${row.optionalFieldsCsv}"/>
+						</label>
+					</div>
+					<div class="step-fields type-source">
+						<br/>
+						<label>Source id<br/>
+							<input type="text" th:name="'step_' + ${row.index} + '_source'" placeholder="curp-mock"
+								th:value="${row.source}"/>
+						</label>
+						<br/><br/>
+						<label>Query — one per line, <code>key={{template}}</code><br/>
+							<textarea th:name="'step_' + ${row.index} + '_query'"
+								placeholder="fullName={{fullName}}" th:text="${row.queryLines}"></textarea>
+						</label>
+						<br/><br/>
+						<p class="muted">Service call configuration (POC placeholder — not read by the mock
+							connector yet). Never put an actual API key or secret in these fields.</p>
+						<label>Service URL (optional)<br/>
+							<input type="text" th:name="'step_' + ${row.index} + '_serviceUrl'"
+								placeholder="https://api.example.com/v1/lookup" th:value="${row.serviceUrl}"/>
+						</label>
+						<br/><br/>
+						<label>Credential env var name (optional)<br/>
+							<input type="text" th:name="'step_' + ${row.index} + '_credentialEnvVar'"
+								placeholder="CURP_SERVICE_API_KEY" th:value="${row.credentialEnvVar}"/>
+						</label>
+						<p class="muted">Name of an environment variable holding the API key/secret — the actual
+							value is set on the server (same as <code>GEMINI_API_KEY</code>), never stored here.</p>
+					</div>
+					<div class="step-fields type-extract">
+						<br/>
+						<label>Document type<br/>
+							<input type="text" th:name="'step_' + ${row.index} + '_docType'" placeholder="id-card"
+								th:value="${row.docType}"/>
+						</label>
+						<br/><br/>
+						<label>Extract fields — one per line, <code>name:type:required</code><br/>
+							<textarea th:name="'step_' + ${row.index} + '_extractFields'"
+								placeholder="idNumber:string:false" th:text="${row.extractFieldLines}"></textarea>
+						</label>
+					</div>
+					<div class="step-fields type-fill">
+						<br/>
+						<label>Form<br/>
+							<select th:name="'step_' + ${row.index} + '_form'">
+								<option value="person-form" th:selected="${row.form == 'person-form'}">person-form</option>
+								<option value="job-application-form" th:selected="${row.form == 'job-application-form'}">job-application-form</option>
+							</select>
+						</label>
+					</div>
+					<div class="step-fields type-approval">
+						<br/>
+						<p class="muted">Pauses the run here until a reviewer clicks Approve on the run's page —
+							no extra config needed. A workflow can have several approval steps.</p>
+					</div>
+					<div class="step-fields type-render">
+						<br/>
+						<p class="muted">Renders everything resolved so far as a .docx — no extra config needed.
+							A later <code>email</code> step can attach it.</p>
+					</div>
+					<div class="step-fields type-email">
+						<br/>
+						<label>To — literal address or <code>{{template}}</code><br/>
+							<input type="text" th:name="'step_' + ${row.index} + '_to'" placeholder="{{reviewerEmail}}"
+								th:value="${row.to}"/>
+						</label>
+						<br/><br/>
+						<label>Subject (optional)<br/>
+							<input type="text" th:name="'step_' + ${row.index} + '_subject'" placeholder="Please review"
+								th:value="${row.subject}"/>
+						</label>
+						<br/><br/>
+						<label>
+							<input type="checkbox" th:name="'step_' + ${row.index} + '_attachRendered'" value="true"
+								th:checked="${row.attachRendered}"/>
+							Attach the most recently rendered document, if any
+						</label>
+					</div>
+				</fieldset>
+			</div>
+		</div>
+
+		<p><button type="submit" th:text="${editing} ? 'Save workflow' : 'Create workflow'">Create workflow</button></p>
+	</form>
+
+	<template id="block-template">
+		<div class="step-block" draggable="true" data-index="__INDEX__">
+			<span class="step-block-order">&#8942;&#8942;</span>
+			<span class="step-block-label">
+				<strong>(unnamed step)</strong>
+				<span class="step-block-type">input</span>
+			</span>
+			<button type="button" class="block-remove" title="Remove step">&times;</button>
+		</div>
+	</template>
+
+	<template id="step-template">
+		<fieldset class="step-row" data-index="__INDEX__" style="display:none">
+			<legend>Step <span class="step-legend-position">1</span>
+				<button type="button" class="close-edit">Done</button>
+			</legend>
+			<label>Step id<br/><input type="text" name="step___INDEX___id" placeholder="step-id" required /></label>
+			<br/><br/>
+			<label>Type<br/>
+				<select name="step___INDEX___type" class="step-type">
+					<option value="input">input</option>
+					<option value="source">source</option>
+					<option value="extract">extract</option>
+					<option value="fill">fill</option>
+					<option value="approval">approval</option>
+					<option value="render">render</option>
+					<option value="email">email</option>
+				</select>
+			</label>
+
+			<div class="step-fields type-input">
+				<br/>
+				<label>Required fields (comma-separated)<br/>
+					<input type="text" name="step___INDEX___fields" placeholder="fullName" />
+				</label>
+				<br/><br/>
+				<label>Optional fields (comma-separated)<br/>
+					<input type="text" name="step___INDEX___optionalFields" placeholder="birthDate" />
+				</label>
+			</div>
+			<div class="step-fields type-source" style="display:none">
+				<br/>
+				<label>Source id<br/><input type="text" name="step___INDEX___source" placeholder="curp-mock" /></label>
+				<br/><br/>
+				<label>Query — one per line, <code>key={{template}}</code><br/>
+					<textarea name="step___INDEX___query" placeholder="fullName={{fullName}}"></textarea>
+				</label>
+				<br/><br/>
+				<p class="muted">Service call configuration (POC placeholder). Never put an actual API key or
+					secret in these fields.</p>
+				<label>Service URL (optional)<br/>
+					<input type="text" name="step___INDEX___serviceUrl" placeholder="https://api.example.com/v1/lookup" />
+				</label>
+				<br/><br/>
+				<label>Credential env var name (optional)<br/>
+					<input type="text" name="step___INDEX___credentialEnvVar" placeholder="CURP_SERVICE_API_KEY" />
+				</label>
+				<p class="muted">Name of an environment variable holding the API key/secret — set on the server,
+					never stored here.</p>
+			</div>
+			<div class="step-fields type-extract" style="display:none">
+				<br/>
+				<label>Document type<br/><input type="text" name="step___INDEX___docType" placeholder="id-card" /></label>
+				<br/><br/>
+				<label>Extract fields — one per line, <code>name:type:required</code><br/>
+					<textarea name="step___INDEX___extractFields" placeholder="idNumber:string:false"></textarea>
+				</label>
+			</div>
+			<div class="step-fields type-fill" style="display:none">
+				<br/>
+				<label>Form<br/>
+					<select name="step___INDEX___form">
+						<option value="person-form">person-form</option>
+						<option value="job-application-form">job-application-form</option>
+					</select>
+				</label>
+			</div>
+			<div class="step-fields type-approval" style="display:none">
+				<br/>
+				<p class="muted">Pauses the run here until a reviewer clicks Approve on the run's page —
+					no extra config needed. A workflow can have several approval steps.</p>
+			</div>
+			<div class="step-fields type-render" style="display:none">
+				<br/>
+				<p class="muted">Renders everything resolved so far as a .docx — no extra config needed.
+					A later <code>email</code> step can attach it.</p>
+			</div>
+			<div class="step-fields type-email" style="display:none">
+				<br/>
+				<label>To — literal address or <code>{{template}}</code><br/>
+					<input type="text" name="step___INDEX___to" placeholder="{{reviewerEmail}}" />
+				</label>
+				<br/><br/>
+				<label>Subject (optional)<br/>
+					<input type="text" name="step___INDEX___subject" placeholder="Please review" />
+				</label>
+				<br/><br/>
+				<label>
+					<input type="checkbox" name="step___INDEX___attachRendered" value="true" checked="checked" />
+					Attach the most recently rendered document, if any
+				</label>
+			</div>
+		</fieldset>
+	</template>
+
+	<script th:inline="javascript">
+		(function () {
+			var nextIndex = /*[[${stepRows.size()}]]*/ 1;
+			var blocksContainer = document.getElementById('blocks-container');
+			var stepsContainer = document.getElementById('steps-container');
+			var blockTemplate = document.getElementById('block-template');
+			var stepTemplate = document.getElementById('step-template');
+			var noSelectionHint = document.getElementById('no-selection-hint');
+
+			function stepRowFor(index) {
+				return stepsContainer.querySelector('.step-row[data-index="' + index + '"]');
+			}
+			function blockFor(index) {
+				return blocksContainer.querySelector('.step-block[data-index="' + index + '"]');
+			}
+
+			function wireStepTypeToggle(row) {
+				var select = row.querySelector('.step-type');
+				function update() {
+					row.querySelectorAll('.step-fields').forEach(function (div) {
+						div.style.display = div.classList.contains('type-' + select.value) ? '' : 'none';
+					});
+					syncBlockSummary(row);
+				}
+				select.addEventListener('change', update);
+				update();
+			}
+
+			function syncBlockSummary(row) {
+				var index = row.getAttribute('data-index');
+				var block = blockFor(index);
+				if (!block) return;
+				var id = row.querySelector('input[name$="_id"]').value.trim();
+				var type = row.querySelector('.step-type').value;
+				block.querySelector('strong').textContent = id !== '' ? id : '(unnamed step)';
+				block.querySelector('.step-block-type').textContent = type;
+			}
+
+			function wireIdSync(row) {
+				row.querySelector('input[name$="_id"]').addEventListener('input', function () {
+					syncBlockSummary(row);
+				});
+			}
+
+			function selectBlock(index) {
+				blocksContainer.querySelectorAll('.step-block').forEach(function (b) {
+					b.classList.toggle('selected', b.getAttribute('data-index') === String(index));
+				});
+				stepsContainer.querySelectorAll('.step-row').forEach(function (r) {
+					r.style.display = r.getAttribute('data-index') === String(index) ? '' : 'none';
+				});
+				noSelectionHint.style.display = 'none';
+			}
+
+			function deselectAll() {
+				blocksContainer.querySelectorAll('.step-block').forEach(function (b) {
+					b.classList.remove('selected');
+				});
+				stepsContainer.querySelectorAll('.step-row').forEach(function (r) {
+					r.style.display = 'none';
+				});
+				noSelectionHint.style.display = '';
+			}
+
+			function renumberLegends() {
+				var blocks = Array.prototype.slice.call(blocksContainer.querySelectorAll('.step-block'));
+				blocks.forEach(function (block, position) {
+					var index = block.getAttribute('data-index');
+					var row = stepRowFor(index);
+					if (row) {
+						row.querySelector('.step-legend-position').textContent = position + 1;
+					}
+				});
+			}
+
+			stepsContainer.querySelectorAll('.step-row').forEach(function (row) {
+				wireStepTypeToggle(row);
+				wireIdSync(row);
+			});
+
+			blocksContainer.addEventListener('click', function (event) {
+				var block = event.target.closest('.step-block');
+				if (!block) return;
+				if (event.target.classList.contains('block-remove')) {
+					var index = block.getAttribute('data-index');
+					block.remove();
+					var row = stepRowFor(index);
+					if (row) row.remove();
+					deselectAll();
+					renumberLegends();
+					return;
+				}
+				selectBlock(block.getAttribute('data-index'));
+			});
+
+			stepsContainer.addEventListener('click', function (event) {
+				if (event.target.classList.contains('close-edit')) {
+					deselectAll();
+				}
+			});
+
+			document.getElementById('add-step').addEventListener('click', function () {
+				var blockHtml = blockTemplate.innerHTML.split('__INDEX__').join(String(nextIndex));
+				var blockWrapper = document.createElement('div');
+				blockWrapper.innerHTML = blockHtml.trim();
+				var block = blockWrapper.firstElementChild;
+				blocksContainer.appendChild(block);
+
+				var rowHtml = stepTemplate.innerHTML.split('__INDEX__').join(String(nextIndex));
+				var rowWrapper = document.createElement('div');
+				rowWrapper.innerHTML = rowHtml.trim();
+				var row = rowWrapper.firstElementChild;
+				stepsContainer.appendChild(row);
+
+				wireStepTypeToggle(row);
+				wireIdSync(row);
+				renumberLegends();
+				selectBlock(nextIndex);
+				nextIndex += 1;
+			});
+
+			// Drag-and-drop reordering of step blocks. parseSteps() on the server
+			// walks step_<n>_* params in numeric order of n, so reordering blocks
+			// must physically reorder the matching hidden .step-row elements too —
+			// done on drop via reorderStepRowsToMatchBlocks().
+			var dragged = null;
+			blocksContainer.addEventListener('dragstart', function (event) {
+				var block = event.target.closest('.step-block');
+				if (!block) return;
+				dragged = block;
+				event.dataTransfer.effectAllowed = 'move';
+			});
+			blocksContainer.addEventListener('dragover', function (event) {
+				event.preventDefault();
+				var target = event.target.closest('.step-block');
+				if (!target || target === dragged || !dragged) return;
+				var rect = target.getBoundingClientRect();
+				var before = (event.clientY - rect.top) < rect.height / 2;
+				blocksContainer.insertBefore(dragged, before ? target : target.nextSibling);
+			});
+			blocksContainer.addEventListener('drop', function (event) {
+				event.preventDefault();
+				reorderStepRowsToMatchBlocks();
+				renumberLegends();
+			});
+
+			function reorderStepRowsToMatchBlocks() {
+				Array.prototype.slice.call(blocksContainer.querySelectorAll('.step-block')).forEach(function (block) {
+					var row = stepRowFor(block.getAttribute('data-index'));
+					if (row) stepsContainer.appendChild(row);
+				});
+			}
+		})();
+	</script>
+
+	<script>
+		document.getElementById('import-file').addEventListener('change', function (event) {
+			var file = event.target.files[0];
+			if (!file) return;
+			var reader = new FileReader();
+			reader.onload = function () {
+				document.getElementById('import-textarea').value = reader.result;
+			};
+			reader.readAsText(file);
+		});
+	</script>
+</main>
+</body>
+</html>

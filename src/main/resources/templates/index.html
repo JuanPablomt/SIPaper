@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Workflows')}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+<main>
+	<h1>Workflows</h1>
+	<p class="muted">Loaded live from the workflow catalog on every request.</p>
+	<p><a th:href="@{/workflows/new}">+ New workflow</a></p>
+
+	<ul class="workflow-list">
+		<li th:each="workflow : ${workflows}">
+			<a th:href="@{/workflows/{id}(id=${workflow.workflowId})}" th:text="${workflow.workflowId}">workflow-id</a>
+			<span class="muted" th:text="'v' + ${workflow.version} + ' · ' + ${workflow.steps.size()} + ' steps'">v1 · 4 steps</span>
+		</li>
+	</ul>
+</main>
+</body>
+</html>

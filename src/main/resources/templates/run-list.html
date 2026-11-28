@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Runs · ' + ${workflowId})}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+<main>
+	<p><a th:href="@{/workflows/{id}(id=${workflowId})}" th:text="'&larr; ' + ${workflowId}">&larr; workflow</a></p>
+	<h1 th:text="'Runs: ' + ${workflowId}">runs</h1>
+
+	<div class="card">
+		<table th:if="${!runs.isEmpty()}">
+			<tr><th>#</th><th>Started</th><th>Status</th><th>Alerts</th><th>Approved</th><th></th></tr>
+			<tr th:each="run, i : ${runs}">
+				<td th:text="${runs.size() - i.index}">1</td>
+				<td th:text="${run.startedAt}">started</td>
+				<td>
+					<span th:if="${run.status.name() == 'IN_PROGRESS'}" style="color: var(--warn);">running…</span>
+					<span th:if="${run.status.name() == 'COMPLETED'}" class="muted">complete</span>
+					<span th:if="${run.status.name() == 'FAILED'}" style="color: var(--danger);">error</span>
+					<span th:if="${run.status.name() == 'AWAITING_APPROVAL'}" style="color: var(--warn);">awaiting approval</span>
+				</td>
+				<td th:text="${run.status.name() == 'COMPLETED' ? (run.result.alerts != null ? run.result.alerts.size() : 0) : '-'}">0</td>
+				<td th:text="${run.status.name() == 'COMPLETED' ? (run.approved ? 'yes' : 'no') : '-'}">no</td>
+				<td><a th:href="@{/runs/{id}(id=${run.id})}">View &rarr;</a></td>
+			</tr>
+		</table>
+		<p class="muted" th:if="${runs.isEmpty()}">No runs yet for this workflow.</p>
+	</div>
+</main>
+</body>
+</html>

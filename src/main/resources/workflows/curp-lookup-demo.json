@@ -2,7 +2,7 @@
   "workflowId": "curp-lookup-demo",
   "version": 1,
   "steps": [
-    { "id": "intake", "type": "input", "fields": ["fullName"], "next": "lookup-curp" },
+    { "id": "intake", "type": "input", "fields": ["fullName"], "optionalFields": ["birthDate"], "next": "lookup-curp" },
     { "id": "lookup-curp", "type": "source", "source": "curp-mock",
       "query": { "fullName": "{{fullName}}", "birthDate": "{{birthDate}}" },
       "returns": ["curp", "birthDate", "gender", "stateOfBirth"],

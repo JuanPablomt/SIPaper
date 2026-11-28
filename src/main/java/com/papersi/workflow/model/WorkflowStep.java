@@ -17,11 +17,20 @@ public class WorkflowStep {
 
 	// type=input
 	private List<String> fields;
+	private List<String> optionalFields;
 
 	// type=source
 	private String source;
 	private Map<String, String> query;
 	private List<String> returns;
+	// Generic HTTP service call config for a source step (POC placeholder —
+	// MockCurpSourceConnector doesn't read these yet). credentialEnvVar
+	// names an environment variable holding the API key/secret — never the
+	// secret itself, per this project's "never commit credentials" rule;
+	// the value is resolved from the environment at call time, same as
+	// GEMINI_API_KEY/ADMIN_PASSWORD.
+	private String serviceUrl;
+	private String credentialEnvVar;
 
 	// type=extract
 	private String docType;
@@ -29,6 +38,11 @@ public class WorkflowStep {
 
 	// type=fill
 	private String form;
+
+	// type=email
+	private String to;
+	private String subject;
+	private boolean attachRendered = true;
 
 	public String getId() {
 		return id;
@@ -62,6 +76,14 @@ public class WorkflowStep {
 		this.fields = fields;
 	}
 
+	public List<String> getOptionalFields() {
+		return optionalFields;
+	}
+
+	public void setOptionalFields(List<String> optionalFields) {
+		this.optionalFields = optionalFields;
+	}
+
 	public String getSource() {
 		return source;
 	}
@@ -84,6 +106,22 @@ public class WorkflowStep {
 
 	public void setReturns(List<String> returns) {
 		this.returns = returns;
+	}
+
+	public String getServiceUrl() {
+		return serviceUrl;
+	}
+
+	public void setServiceUrl(String serviceUrl) {
+		this.serviceUrl = serviceUrl;
+	}
+
+	public String getCredentialEnvVar() {
+		return credentialEnvVar;
+	}
+
+	public void setCredentialEnvVar(String credentialEnvVar) {
+		this.credentialEnvVar = credentialEnvVar;
 	}
 
 	public String getDocType() {
@@ -110,10 +148,37 @@ public class WorkflowStep {
 		this.form = form;
 	}
 
+	public String getTo() {
+		return to;
+	}
+
+	public void setTo(String to) {
+		this.to = to;
+	}
+
+	public String getSubject() {
+		return subject;
+	}
+
+	public void setSubject(String subject) {
+		this.subject = subject;
+	}
+
+	public boolean isAttachRendered() {
+		return attachRendered;
+	}
+
+	public void setAttachRendered(boolean attachRendered) {
+		this.attachRendered = attachRendered;
+	}
+
 	public static class ExtractField {
 		private String name;
 		private String type;
 		private boolean required;
+		// type=list: the shape of each item in the list (e.g. one row of
+		// "accionistas" or "reformas"). Null/empty for a plain scalar field.
+		private List<ExtractField> itemFields;
 
 		public String getName() {
 			return name;
@@ -137,6 +202,14 @@ public class WorkflowStep {
 
 		public void setRequired(boolean required) {
 			this.required = required;
+		}
+
+		public List<ExtractField> getItemFields() {
+			return itemFields;
+		}
+
+		public void setItemFields(List<ExtractField> itemFields) {
+			this.itemFields = itemFields;
 		}
 	}
 }

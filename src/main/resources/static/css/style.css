@@ -1,0 +1,243 @@
+:root {
+	--bg: #ffffff;
+	--surface: #f4f5f7;
+	--border: #dcdfe4;
+	--text: #1a1d21;
+	--text-muted: #6b7280;
+	--accent: #2d6cdf;
+	--accent-text: #ffffff;
+	--danger: #b3261e;
+	--danger-bg: #fdecea;
+	--ok: #1f7a3d;
+	--ok-bg: #e9f7ee;
+	--warn: #8a5a00;
+	--warn-bg: #fdf3dc;
+	--font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+:root[data-theme="dark"] {
+	--bg: #16181d;
+	--surface: #1f2228;
+	--border: #30343c;
+	--text: #e7e9ec;
+	--text-muted: #9aa1ac;
+	--accent: #5b8def;
+	--accent-text: #0b0d10;
+	--danger: #ff6b63;
+	--danger-bg: #3a1f1e;
+	--ok: #4fd881;
+	--ok-bg: #16331f;
+	--warn: #e8b84b;
+	--warn-bg: #3a2f14;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--bg: #16181d;
+		--surface: #1f2228;
+		--border: #30343c;
+		--text: #e7e9ec;
+		--text-muted: #9aa1ac;
+		--accent: #5b8def;
+		--accent-text: #0b0d10;
+		--danger: #ff6b63;
+		--danger-bg: #3a1f1e;
+		--ok: #4fd881;
+		--ok-bg: #16331f;
+		--warn: #e8b84b;
+		--warn-bg: #3a2f14;
+	}
+}
+
+* {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--text);
+	font-family: var(--font);
+	line-height: 1.5;
+}
+
+header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding: 1rem 1.5rem;
+	border-bottom: 1px solid var(--border);
+}
+
+header a {
+	color: var(--text);
+	text-decoration: none;
+	font-weight: 600;
+}
+
+main {
+	max-width: 860px;
+	margin: 0 auto;
+	padding: 1.5rem;
+}
+
+h1, h2 {
+	margin-top: 0;
+}
+
+.card {
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: 10px;
+	padding: 1.25rem;
+	margin-bottom: 1.25rem;
+}
+
+.step-blocks {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+	margin-bottom: 0.75rem;
+}
+
+.step-block {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	padding: 0.5rem 0.75rem;
+	background: var(--surface);
+	cursor: grab;
+}
+
+.step-block.selected {
+	border-color: var(--accent, #4a7dff);
+	box-shadow: 0 0 0 1px var(--accent, #4a7dff);
+}
+
+.step-block-order {
+	opacity: 0.4;
+	cursor: grab;
+}
+
+.step-block-label {
+	flex: 1;
+	display: flex;
+	gap: 0.5rem;
+	align-items: baseline;
+}
+
+.step-block-type {
+	font-size: 0.8rem;
+	opacity: 0.6;
+}
+
+.block-remove {
+	border: none;
+	background: none;
+	cursor: pointer;
+	font-size: 1.1rem;
+	line-height: 1;
+	opacity: 0.6;
+}
+
+.block-remove:hover {
+	opacity: 1;
+}
+
+.step-row {
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	padding: 1rem;
+	margin-bottom: 1rem;
+}
+
+.workflow-list {
+	list-style: none;
+	padding: 0;
+}
+
+.workflow-list li {
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	padding: 0.75rem 1rem;
+	margin-bottom: 0.5rem;
+	background: var(--surface);
+}
+
+.workflow-list a {
+	color: var(--accent);
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.muted {
+	color: var(--text-muted);
+	font-size: 0.9rem;
+}
+
+textarea {
+	width: 100%;
+	min-height: 160px;
+	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	background: var(--bg);
+	color: var(--text);
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	padding: 0.75rem;
+}
+
+button, .theme-toggle {
+	background: var(--accent);
+	color: var(--accent-text);
+	border: none;
+	border-radius: 8px;
+	padding: 0.6rem 1.1rem;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.theme-toggle {
+	background: var(--surface);
+	color: var(--text);
+	border: 1px solid var(--border);
+	padding: 0.4rem 0.8rem;
+}
+
+table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+td, th {
+	text-align: left;
+	padding: 0.5rem 0.6rem;
+	border-bottom: 1px solid var(--border);
+}
+
+td.key {
+	color: var(--text-muted);
+	width: 40%;
+}
+
+.alert {
+	border-radius: 8px;
+	padding: 0.75rem 1rem;
+	margin-bottom: 1rem;
+}
+
+.alert-error {
+	background: var(--danger-bg);
+	color: var(--danger);
+}
+
+.alert-ok {
+	background: var(--ok-bg);
+	color: var(--ok);
+}
+
+.alert-warning {
+	background: var(--warn-bg);
+	color: var(--warn);
+}

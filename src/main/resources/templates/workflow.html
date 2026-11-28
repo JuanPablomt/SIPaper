@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head(${workflow.workflowId})}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+<main>
+	<p><a th:href="@{/}">&larr; All workflows</a></p>
+	<h1 th:text="${workflow.workflowId}">workflow-id</h1>
+	<p class="muted" th:text="'version ' + ${workflow.version} + ' · ' + ${workflow.steps.size()} + ' steps'">version</p>
+	<p>
+		<a th:href="@{/workflows/{id}/edit(id=${workflow.workflowId})}">Edit workflow</a>
+		&middot;
+		<a th:href="@{/workflows/{id}/runs(id=${workflow.workflowId})}">View run history</a>
+	</p>
+	<p class="muted" th:if="${workflow.notifyEmail != null and !#strings.isEmpty(workflow.notifyEmail)}"
+		th:text="'Notifications for this workflow go to: ' + ${workflow.notifyEmail}">notify email</p>
+
+	<div class="card">
+		<h2>Steps</h2>
+		<table>
+			<tr th:each="step : ${workflow.steps}">
+				<td th:text="${step.id}">step-id</td>
+				<td th:text="${step.type}">type</td>
+			</tr>
+		</table>
+	</div>
+
+	<div class="card">
+		<h2>Run</h2>
+		<form method="post" enctype="multipart/form-data" id="run-form" th:action="@{/workflows/{id}/run(id=${workflow.workflowId})}">
+			<div th:if="${!inputFields.isEmpty()}">
+				<div th:each="f : ${inputFields}" style="margin-bottom: 0.75rem;">
+					<label th:text="${f}">field</label><br/>
+					<input type="text" th:name="'field__' + ${f}"
+						th:value="${submittedFields != null ? submittedFields.get(f) : ''}"/>
+				</div>
+			</div>
+			<div th:if="${!extractSteps.isEmpty()}">
+				<div th:each="step : ${extractSteps}" style="margin-bottom: 0.75rem;">
+					<label th:text="'Document: ' + ${step.docType}">document</label><br/>
+					<input type="file" th:name="'file__' + ${step.docType}" accept="image/*,.pdf"/>
+					<span class="muted" th:if="${uploadedDocuments != null and uploadedDocuments.containsKey(step.docType)}">
+						already attached — choose a new file only to replace it</span>
+				</div>
+			</div>
+			<!-- Carries each already-uploaded document's bytes forward across a
+			     Preview/Run postback: the file input above is always empty after
+			     a page reload, so without this the document would be lost unless
+			     re-selected every time. -->
+			<input th:if="${uploadedDocuments != null}" type="hidden"
+				th:each="entry : ${uploadedDocuments}"
+				th:name="'filedata__' + ${entry.key}"
+				th:value="${entry.value.get('mimeType')} + ':' + ${entry.value.get('data')}"/>
+			<p>
+				<button type="submit" id="preview-btn" th:formaction="@{/workflows/{id}/preview(id=${workflow.workflowId})}">Preview documents</button>
+				<button type="submit" id="run-btn" th:formaction="@{/workflows/{id}/run(id=${workflow.workflowId})}">Run workflow</button>
+				<span id="run-status" class="muted" style="display:none; margin-left: 0.5rem;">
+					<span class="spinner" aria-hidden="true"></span>
+					<span id="run-status-text">Running…</span>
+				</span>
+			</p>
+			<p class="muted">Preview reads any uploaded documents and shows what was extracted — without
+				running the full workflow — so you can check it's the right document before running it.</p>
+		</form>
+	</div>
+
+	<style>
+		.spinner {
+			display: inline-block;
+			width: 0.9em;
+			height: 0.9em;
+			border: 2px solid currentColor;
+			border-right-color: transparent;
+			border-radius: 50%;
+			animation: papersi-spin 0.7s linear infinite;
+			vertical-align: -0.15em;
+			margin-right: 0.35em;
+		}
+		@keyframes papersi-spin {
+			to { transform: rotate(360deg); }
+		}
+	</style>
+	<script th:inline="none">
+		// Submitting this form is a full page POST (document extraction can take
+		// a few seconds), so without this the only feedback during that wait is
+		// the browser's own tab spinner. Disabling both buttons also prevents a
+		// double-submit (e.g. a second click on "Run workflow" while the first
+		// is still in flight).
+		(function () {
+			var form = document.getElementById('run-form');
+			var previewBtn = document.getElementById('preview-btn');
+			var runBtn = document.getElementById('run-btn');
+			var status = document.getElementById('run-status');
+			var statusText = document.getElementById('run-status-text');
+			if (!form) { return; }
+			form.addEventListener('submit', function (event) {
+				var clicked = event.submitter;
+				statusText.textContent = (clicked && clicked.id === 'preview-btn')
+					? 'Reading documents…' : 'Running workflow…';
+				previewBtn.disabled = true;
+				runBtn.disabled = true;
+				status.style.display = 'inline';
+			});
+		})();
+	</script>
+
+	<div class="alert alert-error" th:if="${error}" th:text="${error}">error</div>
+
+	<div class="card" th:if="${preview}">
+		<h2>Document preview</h2>
+		<p class="muted">Review what was read from the uploaded documents before running the full workflow.</p>
+		<div th:if="${preview.alerts().isEmpty()}" class="alert alert-ok">No problems detected in the uploaded documents.</div>
+		<div th:each="a : ${preview.alerts()}"
+			th:class="${a.severity == 'error'} ? 'alert alert-error' : 'alert alert-warning'">
+			<strong th:text="${a.field}">field</strong>: <span th:text="${a.message}">message</span>
+		</div>
+		<table th:if="${!preview.fields().isEmpty()}">
+			<tr><th>Field</th><th>Value</th><th>Source</th></tr>
+			<tr th:each="entry : ${preview.fields()}">
+				<td class="key" th:text="${entry.key}">field</td>
+				<td>
+					<input th:if="${#strings.startsWith(preview.sources().get(entry.key), 'Uploaded document')}"
+						type="text" form="run-form" th:name="'field__' + ${entry.key}" th:value="${entry.value}"/>
+					<span th:unless="${#strings.startsWith(preview.sources().get(entry.key), 'Uploaded document')}"
+						th:text="${entry.value}">value</span>
+				</td>
+				<td class="muted" th:text="${preview.sources().get(entry.key)}">source</td>
+			</tr>
+		</table>
+		<p class="muted" th:if="${!preview.fields().isEmpty()}">Fields read from a document are editable above —
+			correct anything misread before clicking "Run workflow"; your edit is used instead of re-reading
+			the document.</p>
+	</div>
+
+	<div class="card" th:if="${awaitingApproval}">
+		<h2>Paused — awaiting approval</h2>
+		<p>This run reached an approval step and is paused until a reviewer approves it.</p>
+		<p><a th:href="@{/runs/{id}(id=${runId})}">Open the approval page &rarr;</a></p>
+	</div>
+
+	<div class="card" th:if="${result}">
+		<h2>Result</h2>
+		<p class="muted" th:if="${runId}">
+			<a th:href="@{/runs/{id}(id=${runId})}">Open this run's approval page &rarr;</a>
+			— a notification email was sent if notifications are configured.
+		</p>
+		<div th:each="a : ${result.alerts}"
+			th:class="${a.severity == 'error'} ? 'alert alert-error' : 'alert alert-warning'">
+			<strong th:text="${a.field}">field</strong>: <span th:text="${a.message}">message</span>
+		</div>
+		<table>
+			<tr><th>Field</th><th>Value</th><th>Source</th></tr>
+			<tr th:each="entry : ${result}" th:if="${entry.key != 'alerts' and entry.key != 'sources'}">
+				<td class="key" th:text="${entry.key}">field</td>
+				<td th:text="${entry.value}">value</td>
+				<td class="muted" th:text="${result.sources != null ? result.sources.get(entry.key) : ''}">source</td>
+			</tr>
+		</table>
+	</div>
+</main>
+</body>
+</html>

@@ -1,9 +1,15 @@
 package com.papersi.person;
 
+import com.papersi.workflow.model.Alert;
+
+import java.util.List;
+import java.util.Map;
+
 /**
  * Filled job-application form (fill step output). Same shape of problem as
- * {@link PersonForm} — identity fields pulled from a source/extract step —
- * plus the fields specific to a job application.
+ * {@link PersonForm} — identity fields pulled from a source/extract step,
+ * plus per-field {@code sources} (provenance) and non-fatal {@code alerts}
+ * — plus the fields specific to a job application.
  */
 public class JobApplicationForm {
 
@@ -17,6 +23,8 @@ public class JobApplicationForm {
 	private String employerName;
 	private String curpLookupStatus;
 	private String curpLookupMessage;
+	private Map<String, String> sources;
+	private List<Alert> alerts;
 
 	public String getFullName() {
 		return fullName;
@@ -96,5 +104,21 @@ public class JobApplicationForm {
 
 	public void setCurpLookupMessage(String curpLookupMessage) {
 		this.curpLookupMessage = curpLookupMessage;
+	}
+
+	public Map<String, String> getSources() {
+		return sources;
+	}
+
+	public void setSources(Map<String, String> sources) {
+		this.sources = sources;
+	}
+
+	public List<Alert> getAlerts() {
+		return alerts;
+	}
+
+	public void setAlerts(List<Alert> alerts) {
+		this.alerts = alerts;
 	}
 }

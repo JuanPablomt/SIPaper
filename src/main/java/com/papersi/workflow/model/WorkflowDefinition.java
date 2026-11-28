@@ -8,6 +8,7 @@ public class WorkflowDefinition {
 	private int version;
 	private List<WorkflowStep> steps;
 	private int maxIterations = 1;
+	private String notifyEmail;
 
 	public String getWorkflowId() {
 		return workflowId;
@@ -39,6 +40,15 @@ public class WorkflowDefinition {
 
 	public void setMaxIterations(int maxIterations) {
 		this.maxIterations = maxIterations;
+	}
+
+	/** Recipient for this workflow's run-finished/run-failed emails; falls back to the global NOTIFY_TO if blank. */
+	public String getNotifyEmail() {
+		return notifyEmail;
+	}
+
+	public void setNotifyEmail(String notifyEmail) {
+		this.notifyEmail = notifyEmail;
 	}
 
 	public WorkflowStep firstStep() {
