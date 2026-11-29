@@ -6,6 +6,7 @@
 			"runtimeExecutable": "./mvnw",
 			"runtimeArgs": [
 				"spring-boot:run",
+				"-Dspring-boot.run.useTestClasspath=true",
 				"-Dspring-boot.run.jvmArguments=-DSPRING_DATASOURCE_URL=jdbc:h2:mem:papersi;MODE=PostgreSQL;DB_CLOSE_DELAY=-1 -DSPRING_DATASOURCE_USERNAME=sa -DSPRING_DATASOURCE_PASSWORD= -DADMIN_PASSWORD=admin -DNOTIFY_ENABLED=false -Dserver.port=8099"
 			],
 			"port": 8099

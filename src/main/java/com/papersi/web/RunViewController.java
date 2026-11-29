@@ -67,6 +67,7 @@ public class RunViewController {
 			// A COMPLETED run with no approval step in its workflow: approval
 			// here is just the reviewer's sign-off, nothing left to resume.
 			record.approve();
+			runStore.save(record);
 			model.addAttribute("run", record);
 			return "run";
 		}
@@ -76,12 +77,15 @@ public class RunViewController {
 			Object result = workflowEngine.resume(workflow, record.getPausedState(), record.getResumeFromStepId());
 			Map<String, Object> resultMap = objectMapper.convertValue(result, LinkedHashMap.class);
 			record.completeAfterResume(resultMap);
+			runStore.save(record);
 			notificationService.notifyRunCompleted(record, workflow.getNotifyEmail());
 		} catch (AwaitingApprovalException e) {
 			record.pauseAgain(e.getState(), e.getApprovalStepId(), e.getResumeFromStepId());
+			runStore.save(record);
 			notificationService.notifyAwaitingApproval(record, e.getApprovalStepId(), workflow.getNotifyEmail());
 		} catch (WorkflowRunException e) {
 			record.failAfterResume("[" + e.getErrorCode() + "] " + e.getMessage());
+			runStore.save(record);
 			notificationService.notifyRunFailed(record.getWorkflowId(), record.getId(), record.getErrorMessage(),
 					workflow.getNotifyEmail());
 		}

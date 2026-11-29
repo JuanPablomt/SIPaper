@@ -12,8 +12,10 @@
         { "name": "idNumber", "type": "string", "required": false },
         { "name": "expiryDate", "type": "date", "required": false }
       ],
-      "next": "fill-form" },
+      "next": "notify" },
+    { "id": "notify", "type": "email", "subject": "CURP lookup ready for {{fullName}}", "attachRendered": false, "next": "fill-form" },
     { "id": "fill-form", "type": "fill", "form": "person-form" }
   ],
-  "maxIterations": 1
+  "maxIterations": 1,
+  "notifyEmail": "reviewer@example.com"
 }

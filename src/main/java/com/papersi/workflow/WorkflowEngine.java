@@ -391,7 +391,7 @@ public class WorkflowEngine {
 			return geminiExtractionClient.extract(bytes, mimeType, step.resolvedDocLabel(), step.getExtractFields());
 		} catch (ExtractionException e) {
 			state.alert(Alert.ERROR, step.getDocType(),
-					"Could not read the uploaded document for '" + step.getDocType() + "': " + e.getMessage());
+					"Could not read the uploaded document for '" + step.getDocType() + "': [" + e.getErrorCode() + "]");
 			return Map.of();
 		} catch (IllegalArgumentException e) {
 			state.alert(Alert.ERROR, step.getDocType(),

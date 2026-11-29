@@ -68,6 +68,11 @@ public class WorkflowViewController {
 		return "index";
 	}
 
+	@GetMapping("/help")
+	public String help() {
+		return "help";
+	}
+
 	@GetMapping("/workflows/{workflowId}")
 	public String show(@PathVariable String workflowId, Model model) {
 		addRunFormAttributes(workflowLoader.load(workflowId), model);
@@ -115,9 +120,11 @@ public class WorkflowViewController {
 			model.addAttribute("result", resultMap);
 
 			record.complete(resultMap);
+			runStore.save(record);
 			notificationService.notifyRunCompleted(record, workflow.getNotifyEmail());
 		} catch (AwaitingApprovalException e) {
 			record.pauseAgain(e.getState(), e.getApprovalStepId(), e.getResumeFromStepId());
+			runStore.save(record);
 			model.addAttribute("awaitingApproval", true);
 			notificationService.notifyAwaitingApproval(record, e.getApprovalStepId(), workflow.getNotifyEmail());
 		} catch (WorkflowRunException e) {
@@ -125,12 +132,14 @@ public class WorkflowViewController {
 			model.addAttribute("error", message);
 
 			record.fail(message);
+			runStore.save(record);
 			notificationService.notifyRunFailed(workflowId, record.getId(), message, workflow.getNotifyEmail());
 		} catch (IOException e) {
 			String message = "Could not read an uploaded file: " + e.getMessage();
 			model.addAttribute("error", message);
 
 			record.fail(message);
+			runStore.save(record);
 			notificationService.notifyRunFailed(workflowId, record.getId(), message, workflow.getNotifyEmail());
 		}
 		return "workflow";

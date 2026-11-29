@@ -120,6 +120,14 @@ public class GeminiExtractionClient {
 					.body(String.class);
 		} catch (HttpClientErrorException.TooManyRequests e) {
 			throw new ExtractionException("GEMINI_RATE_LIMIT", "Gemini rate limit hit", e);
+		} catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.Forbidden e) {
+			throw new ExtractionException("GEMINI_INVALID_KEY", "Gemini rejected the configured API key", e);
+		} catch (HttpClientErrorException.BadRequest e) {
+			String body = e.getResponseBodyAsString();
+			if (body != null && (body.contains("API_KEY_INVALID") || body.contains("API key not valid"))) {
+				throw new ExtractionException("GEMINI_INVALID_KEY", "Gemini rejected the configured API key", e);
+			}
+			throw new ExtractionException("GEMINI_EXTRACTION_FAILED", "Gemini call failed: " + e.getMessage(), e);
 		} catch (org.springframework.web.client.ResourceAccessException e) {
 			throw new ExtractionException("GEMINI_TIMEOUT", "Gemini call timed out or network failed", e);
 		} catch (Exception e) {

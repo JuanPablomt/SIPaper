@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Help')}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+<main>
+	<div class="page-head">
+		<div>
+			<h1>Help</h1>
+			<p class="muted">How to run a workflow and read its results.</p>
+		</div>
+	</div>
+
+	<section>
+		<h2>Running a workflow</h2>
+		<p>Open a workflow from the <a th:href="@{/}">Workflows</a> list, then fill in the run form:</p>
+		<ul>
+			<li><strong>Text fields</strong> are the plain values a workflow needs up front (e.g. full name). If a workflow asks for fields at more than one point, they all appear together on this one form.</li>
+			<li><strong>Document uploads</strong> are for any step that extracts data from a file (e.g. an ID card). Upload each requested document once; if several steps need data from the same document, you'll only see one upload slot for it.</li>
+			<li>Use <strong>Preview documents</strong> to see what the workflow would extract before committing to a full run — this lets you fix a value by hand if the extraction got something wrong.</li>
+			<li>Click <strong>Run workflow</strong> to execute it. If you previewed first, your uploaded files are carried over automatically — you don't need to re-select them.</li>
+		</ul>
+	</section>
+
+	<section>
+		<h2>Reading the result</h2>
+		<ul>
+			<li>Each filled field shows its <strong>source</strong> — manual input, an uploaded document, or a lookup step — so you can see where a value came from.</li>
+			<li><strong>Alerts</strong> flag anything missing or that doesn't look right (e.g. a required field with no value, or a date in the wrong format). An alert doesn't stop the run; it's a flag for you to double-check before signing off.</li>
+			<li>Some workflows send an email notification automatically when a run finishes — no action needed on your part for that.</li>
+		</ul>
+	</section>
+
+	<section>
+		<h2>Need more?</h2>
+		<p class="muted">If a run fails outright, or a document won't upload, try again — if the problem persists, contact whoever manages this PaperSI instance.</p>
+	</section>
+</main>
+</body>
+</html>

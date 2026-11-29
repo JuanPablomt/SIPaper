@@ -3,6 +3,7 @@
 <body>
 <header th:fragment="header">
 	<a th:href="@{/}">PaperSI</a>
+	<a th:href="@{/help}">Help</a>
 	<span sec:authorize="isAuthenticated()" class="muted" sec:authentication="name">username</span>
 	<form sec:authorize="isAuthenticated()" method="post" th:action="@{/logout}" style="display:inline">
 		<button type="submit">Log out</button>
