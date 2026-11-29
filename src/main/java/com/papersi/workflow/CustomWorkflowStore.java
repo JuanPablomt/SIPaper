@@ -1,36 +1,63 @@
 package com.papersi.workflow;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.papersi.workflow.model.WorkflowDefinition;
 import org.springframework.stereotype.Component;
 
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * In-memory store for workflows created through the UI builder
- * ({@code /workflows/new}), since this POC has no database (see
- * papersi-stack's "Database — not set up yet" note). A definition saved here
- * lives only as long as the JVM process — it does not survive a restart, and
- * is not shared across instances. Kept separate from the classpath-backed
- * fixtures in {@code src/main/resources/workflows} so built-in demo
- * workflows are never overwritten by a save with a colliding id.
+ * Per-owner store for workflows created through the UI builder
+ * ({@code /workflows/new}), backed by Postgres ({@link WorkflowEntity}/
+ * {@link WorkflowRepository}) so a saved workflow survives a restart and
+ * isn't visible to any account other than the one that saved it. Kept
+ * separate from the classpath-backed fixtures in
+ * {@code src/main/resources/workflows}, which have no owner and are shared
+ * by every account — see {@link WorkflowLoader}.
  */
 @Component
 public class CustomWorkflowStore {
 
-	private final Map<String, WorkflowDefinition> workflows = new ConcurrentHashMap<>();
+	private final WorkflowRepository workflowRepository;
+	private final ObjectMapper objectMapper;
 
-	public void save(WorkflowDefinition definition) {
-		workflows.put(definition.getWorkflowId(), definition);
+	public CustomWorkflowStore(WorkflowRepository workflowRepository, ObjectMapper objectMapper) {
+		this.workflowRepository = workflowRepository;
+		this.objectMapper = objectMapper;
 	}
 
-	public WorkflowDefinition find(String workflowId) {
-		return workflows.get(workflowId);
+	public void save(WorkflowDefinition definition, String owner) {
+		String json = writeJson(definition);
+		WorkflowEntity entity = workflowRepository.findByOwnerAndWorkflowId(owner, definition.getWorkflowId())
+				.orElseGet(() -> new WorkflowEntity(definition.getWorkflowId(), owner, json));
+		entity.setDefinitionJson(json);
+		workflowRepository.save(entity);
 	}
 
-	public List<WorkflowDefinition> listAll() {
-		return new ArrayList<>(workflows.values());
+	public WorkflowDefinition find(String workflowId, String owner) {
+		return workflowRepository.findByOwnerAndWorkflowId(owner, workflowId)
+				.map(this::readJson)
+				.orElse(null);
+	}
+
+	public List<WorkflowDefinition> listAll(String owner) {
+		return workflowRepository.findByOwner(owner).stream().map(this::readJson).toList();
+	}
+
+	private String writeJson(WorkflowDefinition definition) {
+		try {
+			return objectMapper.writeValueAsString(definition);
+		} catch (JsonProcessingException e) {
+			throw new WorkflowRunException("WORKFLOW_SAVE_FAILED", "Failed to serialize workflow: " + e.getMessage());
+		}
+	}
+
+	private WorkflowDefinition readJson(WorkflowEntity entity) {
+		try {
+			return objectMapper.readValue(entity.getDefinitionJson(), WorkflowDefinition.class);
+		} catch (JsonProcessingException e) {
+			throw new WorkflowRunException("WORKFLOW_LOAD_FAILED", "Failed to deserialize workflow: " + e.getMessage());
+		}
 	}
 }

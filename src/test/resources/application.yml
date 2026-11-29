@@ -1,4 +1,18 @@
+# Overrides src/main/resources/application.yml for `mvn test`: an in-memory
+# H2 database in Postgres compatibility mode, so tests never need a real
+# Postgres instance running, and a non-blank admin password so
+# AdminUserProperties doesn't refuse to start the test context.
+spring:
+  datasource:
+    url: jdbc:h2:mem:papersi-test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password:
+  jpa:
+    hibernate:
+      ddl-auto: update
+
 app:
   admin:
     username: admin
-    password: test-only-password
+    password: test-admin-password

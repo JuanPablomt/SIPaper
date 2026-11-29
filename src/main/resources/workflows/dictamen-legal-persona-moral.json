@@ -83,6 +83,7 @@
       "next": "extract-propietario-real" },
 
     { "id": "extract-propietario-real", "type": "extract", "docType": "identificacion-propietario-real",
+      "docLabel": "government-issued ID (e.g. INE/voter ID, passport, or driver's license) belonging to the company's beneficial owner",
       "extractFields": [
         { "name": "curp", "type": "string", "required": true },
         { "name": "propietarioRealFechaNacimiento", "type": "date", "required": true },

@@ -158,6 +158,196 @@ h1, h2 {
 	padding: 0;
 }
 
+.page-head {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 1rem;
+	margin-bottom: 1.5rem;
+}
+
+.page-head h1 {
+	font-size: 1.75rem;
+	margin-bottom: 0.25rem;
+}
+
+.btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	background: var(--accent);
+	color: var(--accent-text);
+	border: none;
+	border-radius: 8px;
+	padding: 0.6rem 1.1rem;
+	font-weight: 600;
+	font-size: 0.9rem;
+	text-decoration: none;
+	cursor: pointer;
+	white-space: nowrap;
+}
+
+.btn:hover {
+	filter: brightness(1.08);
+}
+
+.btn:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+.btn-plus {
+	font-size: 1rem;
+	line-height: 1;
+}
+
+.toolbar {
+	margin-bottom: 1rem;
+}
+
+.search-input {
+	width: 100%;
+	max-width: 320px;
+	background: var(--surface);
+	border: 1px solid var(--border);
+	color: var(--text);
+	border-radius: 8px;
+	padding: 0.55rem 0.8rem;
+	font-size: 0.9rem;
+}
+
+.search-input:focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: 2px;
+}
+
+.workflow-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+	gap: 1rem;
+}
+
+.workflow-card {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: 10px;
+	padding: 1rem 1.1rem;
+	text-decoration: none;
+	color: var(--text);
+	cursor: pointer;
+	transition: border-color 0.15s ease;
+}
+
+.workflow-card:hover,
+.workflow-card:focus-visible {
+	border-color: var(--accent);
+	outline: none;
+}
+
+.workflow-card-top {
+	display: flex;
+	justify-content: flex-end;
+}
+
+.pill {
+	background: var(--bg);
+	border: 1px solid var(--border);
+	border-radius: 999px;
+	padding: 0.1rem 0.55rem;
+	font-size: 0.75rem;
+	font-weight: 600;
+	color: var(--text-muted);
+}
+
+.workflow-card-title {
+	margin: 0;
+	font-size: 1rem;
+	font-weight: 600;
+}
+
+.workflow-card-slug {
+	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	font-size: 0.75rem;
+	color: var(--text-muted);
+}
+
+.workflow-card-meta {
+	margin-top: 0.4rem;
+	display: flex;
+	align-items: center;
+	gap: 0.4rem;
+}
+
+.workflow-card-steps {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	font-size: 0.8rem;
+	color: var(--text-muted);
+}
+
+.empty-state {
+	border: 1px dashed var(--border);
+	border-radius: 10px;
+	padding: 2.5rem 1.5rem;
+	text-align: center;
+}
+
+.empty-state-title {
+	font-size: 1.1rem;
+	font-weight: 600;
+	margin-bottom: 0.25rem;
+}
+
+.empty-state .btn {
+	margin-top: 1rem;
+}
+
+.no-results {
+	text-align: center;
+	padding: 1rem;
+}
+
+.var-suggest {
+	position: absolute;
+	z-index: 50;
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: 8px;
+	box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+	max-height: 220px;
+	overflow-y: auto;
+	min-width: 200px;
+	display: none;
+}
+
+.var-suggest-item {
+	display: block;
+	width: 100%;
+	text-align: left;
+	border: none;
+	background: none;
+	padding: 0.4rem 0.7rem;
+	cursor: pointer;
+	font-size: 0.9rem;
+	font-family: monospace;
+}
+
+.var-suggest-item:hover,
+.var-suggest-item.active {
+	background: var(--accent-bg, rgba(74, 125, 255, 0.12));
+}
+
+.var-suggest-empty {
+	padding: 0.4rem 0.7rem;
+	font-size: 0.85rem;
+	opacity: 0.6;
+	font-style: italic;
+}
+
 .workflow-list li {
 	border: 1px solid var(--border);
 	border-radius: 8px;

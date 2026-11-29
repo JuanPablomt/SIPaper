@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Create account')}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+<main>
+	<h1>Create account</h1>
+	<p th:if="${error}" class="error" th:text="${error}">error</p>
+
+	<form method="post" th:action="@{/register}">
+		<label>
+			Username
+			<input type="text" name="username" autofocus="autofocus" required="required" />
+		</label>
+		<label>
+			Password
+			<input type="password" name="password" required="required" />
+		</label>
+		<button type="submit">Create account</button>
+	</form>
+
+	<p><a th:href="@{/login}">Already have an account? Log in</a></p>
+</main>
+</body>
+</html>

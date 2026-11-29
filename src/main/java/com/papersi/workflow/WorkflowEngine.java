@@ -294,7 +294,7 @@ public class WorkflowEngine {
 			if (matchFlag instanceof Boolean looksRight && !looksRight) {
 				state.alert(Alert.ERROR, step.getDocType(),
 						"The uploaded document for '" + step.getDocType()
-								+ "' does not look like a legible " + step.getDocType()
+								+ "' does not look like a legible " + step.resolvedDocLabel()
 								+ " — please check it is the right document and re-upload.");
 			}
 		}
@@ -388,7 +388,7 @@ public class WorkflowEngine {
 
 		try {
 			byte[] bytes = Base64.getDecoder().decode(base64);
-			return geminiExtractionClient.extract(bytes, mimeType, step.getDocType(), step.getExtractFields());
+			return geminiExtractionClient.extract(bytes, mimeType, step.resolvedDocLabel(), step.getExtractFields());
 		} catch (ExtractionException e) {
 			state.alert(Alert.ERROR, step.getDocType(),
 					"Could not read the uploaded document for '" + step.getDocType() + "': " + e.getMessage());

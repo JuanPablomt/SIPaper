@@ -4,16 +4,63 @@
 <body>
 <header th:replace="~{fragments/header :: header}"></header>
 <main>
-	<h1>Workflows</h1>
-	<p class="muted">Loaded live from the workflow catalog on every request.</p>
-	<p><a th:href="@{/workflows/new}">+ New workflow</a></p>
+	<div class="page-head">
+		<div>
+			<h1>Workflows</h1>
+			<p class="muted" th:text="${workflows.size()} + ' workflows · Build and run document verification flows.'">4 workflows</p>
+		</div>
+		<a class="btn btn-primary" th:href="@{/workflows/new}">
+			<span class="btn-plus">+</span> New workflow
+		</a>
+	</div>
 
-	<ul class="workflow-list">
-		<li th:each="workflow : ${workflows}">
-			<a th:href="@{/workflows/{id}(id=${workflow.workflowId})}" th:text="${workflow.workflowId}">workflow-id</a>
-			<span class="muted" th:text="'v' + ${workflow.version} + ' · ' + ${workflow.steps.size()} + ' steps'">v1 · 4 steps</span>
-		</li>
-	</ul>
+	<div class="toolbar" th:if="${!workflows.isEmpty()}">
+		<input type="search" id="workflow-search" class="search-input" placeholder="Search workflows…" autocomplete="off"/>
+	</div>
+
+	<div class="workflow-grid" id="workflow-grid" th:if="${!workflows.isEmpty()}">
+		<a class="workflow-card" th:each="workflow : ${workflows}"
+		   th:href="@{/workflows/{id}(id=${workflow.workflowId})}"
+		   th:data-search="${workflow.workflowId}">
+			<div class="workflow-card-top">
+				<span class="pill" th:text="'v' + ${workflow.version}">v1</span>
+			</div>
+			<h2 class="workflow-card-title" th:text="${workflow.workflowId}">workflow-id</h2>
+			<code class="workflow-card-slug" th:text="${workflow.workflowId}">workflow-id</code>
+			<div class="workflow-card-meta">
+				<span class="workflow-card-steps">
+					<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M2 3h12M2 8h12M2 13h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+					<span th:text="${workflow.steps.size()} + ' steps'">4 steps</span>
+				</span>
+			</div>
+		</a>
+	</div>
+
+	<div class="empty-state" th:if="${workflows.isEmpty()}">
+		<p class="empty-state-title">No workflows yet</p>
+		<p class="muted">Create your first workflow to start running document checks.</p>
+		<a class="btn btn-primary" th:href="@{/workflows/new}">+ Create your first workflow</a>
+	</div>
+
+	<p class="muted no-results" id="no-results" hidden>No workflows match your search.</p>
 </main>
+<script th:inline="none">
+	(function () {
+		var input = document.getElementById('workflow-search');
+		if (!input) return;
+		var cards = Array.prototype.slice.call(document.querySelectorAll('.workflow-card'));
+		var noResults = document.getElementById('no-results');
+		input.addEventListener('input', function () {
+			var q = input.value.trim().toLowerCase();
+			var visible = 0;
+			cards.forEach(function (card) {
+				var match = card.getAttribute('data-search').toLowerCase().indexOf(q) !== -1;
+				card.style.display = match ? '' : 'none';
+				if (match) visible++;
+			});
+			noResults.hidden = visible !== 0;
+		});
+	})();
+</script>
 </body>
 </html>
