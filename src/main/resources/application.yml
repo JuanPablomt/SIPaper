@@ -6,7 +6,7 @@ spring:
       max-file-size: 15MB
       max-request-size: 30MB
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/papersi}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:papersi}}
     username: ${SPRING_DATASOURCE_USERNAME:papersi}
     password: ${SPRING_DATASOURCE_PASSWORD:papersi}
   jpa:
@@ -34,3 +34,5 @@ app:
   admin:
     username: ${ADMIN_USERNAME:admin}
     password: ${ADMIN_PASSWORD:}
+  security:
+    http-basic-enabled: ${HTTP_BASIC_ENABLED:true}

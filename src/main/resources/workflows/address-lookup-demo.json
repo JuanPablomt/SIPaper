@@ -1,0 +1,13 @@
+{
+  "workflowId": "address-lookup-demo",
+  "version": 1,
+  "steps": [
+    { "id": "intake", "type": "input", "fields": ["fullName", "postalCode"], "next": "lookup-address" },
+    { "id": "lookup-address", "type": "source", "source": "mx-postal-code",
+      "query": { "postalCode": "{{postalCode}}" },
+      "returns": ["state", "colonia", "country"],
+      "next": "fill-form" },
+    { "id": "fill-form", "type": "fill", "form": "person-form" }
+  ],
+  "maxIterations": 1
+}

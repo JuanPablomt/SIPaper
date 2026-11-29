@@ -49,7 +49,7 @@ public class GeminiExtractionClient {
 		this.restClient = RestClient.builder().baseUrl(properties.getBaseUrl()).build();
 	}
 
-	public Map<String, Object> extract(byte[] imageBytes, String mimeType, String docType,
+	public Map<String, Object> extract(byte[] imageBytes, String mimeType, String docLabel,
 			List<WorkflowStep.ExtractField> fields) throws ExtractionException {
 
 		if (!properties.isConfigured()) {
@@ -66,22 +66,32 @@ public class GeminiExtractionClient {
 			return cached;
 		}
 
-		Map<String, Object> result = callGemini(imageBytes, mimeType, docType, fields);
+		Map<String, Object> result = callGemini(imageBytes, mimeType, docLabel, fields);
 		cache.put(cacheKey, result);
 		return result;
 	}
 
-	private Map<String, Object> callGemini(byte[] imageBytes, String mimeType, String docType,
+	private Map<String, Object> callGemini(byte[] imageBytes, String mimeType, String docLabel,
 			List<WorkflowStep.ExtractField> fields) throws ExtractionException {
 
-		String prompt = "Extract the following fields from this " + docType
-				+ " document image. Return only values you can actually read; omit a field "
+		// docLabel describes what the document should contain (e.g. "government-issued ID
+		// of the beneficial owner"), which may not be the literal name/title printed on the
+		// document itself — so the match check below asks whether the image is a legible ID
+		// document consistent with that description, not whether it is literally labeled
+		// with that phrase. Requiring a literal label match previously rejected perfectly
+		// readable documents (e.g. a generic ID card used to satisfy a "beneficial owner ID"
+		// requirement) as "not the expected document".
+		String prompt = "Extract the following fields from this image, which should be a "
+				+ docLabel + " document. Return only values you can actually read; omit a field "
 				+ "entirely rather than guessing. Fields: " + describeFields(fields)
 				+ " Any field of type 'date' must be normalized to ISO 8601 (YYYY-MM-DD), regardless of "
 				+ "what format the document itself uses. "
-				+ "Also set '" + DOCUMENT_MATCH_FIELD + "' to true only if this image is a legible "
-				+ docType + "; set it to false if the image is blank, unreadable, cropped beyond use, "
-				+ "or is clearly a different kind of document.";
+				+ "Also set '" + DOCUMENT_MATCH_FIELD + "' to true if the image is a legible document whose "
+				+ "content is consistent with being a " + docLabel + " — it does not need to be literally "
+				+ "titled or labeled that way, only to contain matching information (e.g. any valid "
+				+ "government-issued ID can satisfy an identity document requirement). Set it to false only "
+				+ "if the image is blank, unreadable, cropped beyond use, or is clearly an unrelated kind of "
+				+ "document (e.g. a receipt when an ID was requested).";
 
 		Map<String, Object> part1 = Map.of("text", prompt);
 		Map<String, Object> inlineData = Map.of(

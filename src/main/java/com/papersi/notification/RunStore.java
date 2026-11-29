@@ -18,6 +18,9 @@ import java.util.Map;
 @Component
 public class RunStore {
 
+	/** Oldest runs beyond this many are dropped per account, so a free-tier DB can't be filled by one account's history. */
+	private static final int MAX_RUNS_PER_OWNER = 10;
+
 	private final RunRepository runRepository;
 	private final ObjectMapper objectMapper;
 
@@ -27,6 +30,7 @@ public class RunStore {
 	}
 
 	public void save(RunRecord record) {
+		boolean isNew = !runRepository.existsById(record.getId());
 		RunEntity entity = runRepository.findById(record.getId())
 				.orElseGet(() -> new RunEntity(record.getId(), record.getWorkflowId(), record.getOwner(), record.getStartedAt()));
 		entity.setStatus(record.getStatus().name());
@@ -37,6 +41,17 @@ public class RunStore {
 		entity.setApprovalStepId(record.getApprovalStepId());
 		entity.setResumeFromStepId(record.getResumeFromStepId());
 		runRepository.save(entity);
+		if (isNew) {
+			evictOldestBeyondLimit(record.getOwner());
+		}
+	}
+
+	private void evictOldestBeyondLimit(String owner) {
+		List<RunEntity> ownedOldestFirst = runRepository.findByOwnerOrderByStartedAtAsc(owner);
+		int excess = ownedOldestFirst.size() - MAX_RUNS_PER_OWNER;
+		if (excess > 0) {
+			runRepository.deleteAll(ownedOldestFirst.subList(0, excess));
+		}
 	}
 
 	public RunRecord find(String id, String owner) {

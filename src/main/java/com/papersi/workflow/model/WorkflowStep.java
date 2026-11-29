@@ -34,6 +34,14 @@ public class WorkflowStep {
 
 	// type=extract
 	private String docType;
+	// Human-readable description of what the document should be, used in the
+	// SI legibility/match prompt and in alert messages instead of the raw
+	// docType key — a key like "identificacion-propietario-real" names a role
+	// in the workflow, not a literal document type, and asking Gemini "is
+	// this a legible identificacion-propietario-real" makes it reject a
+	// perfectly readable ID because nothing is literally labeled that.
+	// Falls back to a humanized docType (hyphens as spaces) when unset.
+	private String docLabel;
 	private List<ExtractField> extractFields;
 
 	// type=fill
@@ -130,6 +138,22 @@ public class WorkflowStep {
 
 	public void setDocType(String docType) {
 		this.docType = docType;
+	}
+
+	public String getDocLabel() {
+		return docLabel;
+	}
+
+	public void setDocLabel(String docLabel) {
+		this.docLabel = docLabel;
+	}
+
+	/** {@link #getDocLabel()} if set, otherwise {@link #getDocType()} with hyphens as spaces. */
+	public String resolvedDocLabel() {
+		if (docLabel != null && !docLabel.isBlank()) {
+			return docLabel;
+		}
+		return docType == null ? null : docType.replace('-', ' ');
 	}
 
 	public List<ExtractField> getExtractFields() {

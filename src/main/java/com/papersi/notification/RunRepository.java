@@ -10,4 +10,6 @@ public interface RunRepository extends JpaRepository<RunEntity, String> {
 	Optional<RunEntity> findByIdAndOwner(String id, String owner);
 
 	List<RunEntity> findByWorkflowIdAndOwner(String workflowId, String owner);
+
+	List<RunEntity> findByOwnerOrderByStartedAtAsc(String owner);
 }
